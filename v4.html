@@ -269,6 +269,29 @@
   .noticerow .nd{font-family:var(--mono); font-size:9.5px; color:var(--muted); letter-spacing:.1em;}
   .noticerow b{display:block; font-size:13px; margin:4px 0; color:var(--fg);}
   .noticerow p{margin:0; font-size:12px; line-height:1.7; color:var(--fg2);}
+  /* 功能中心 v2 + 转场 */
+  .hcard{display:flex; flex-direction:column; width:47%; min-height:31%; padding:15px 14px;
+    border-radius:20px; justify-content:flex-end;}
+  .hcard b{font-size:15px;}
+  .hcard em{font-size:9.5px; margin-top:3px; line-height:1.35;}
+  .hcard .hnum{top:14px; left:15px; bottom:auto; right:auto;}
+  .hcard:nth-child(1){top:0; left:27%; transform:rotate(-5deg);}
+  .hcard:nth-child(2){top:33%; left:0; transform:rotate(5deg);}
+  .hcard:nth-child(3){top:29%; left:53%; transform:rotate(-3deg);}
+  .hcard:active{transform:rotate(0deg) scale(.96);}
+  #rows{transition:opacity .16s ease, transform .16s ease;}
+  #rows.swap-out{opacity:0; transform:translateY(8px);}
+  #rows.swap-in{animation:swapIn .32s cubic-bezier(.2,.8,.2,1);}
+  #rows.swap-in.swap-left{animation-name:swapL;}
+  #rows.swap-in.swap-right{animation-name:swapR;}
+  @keyframes swapIn{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:none;}}
+  @keyframes swapL{from{opacity:0; transform:translateX(-28px);} to{opacity:1; transform:none;}}
+  @keyframes swapR{from{opacity:0; transform:translateX(28px);} to{opacity:1; transform:none;}}
+  #datenum.pop{animation:datePop .5s cubic-bezier(.2,.8,.2,1);}
+  @keyframes datePop{from{opacity:.3; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  .row{transition:background .28s ease;}
+  .row.open{background:rgba(77,141,255,.045);}
+  .row .dt{transition:max-height .34s cubic-bezier(.2,.8,.2,1), opacity .24s ease, margin .3s ease;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -694,17 +717,17 @@
       <div class="hub-cards">
         <button class="hcard" data-go="fav">
           <span class="hic">★</span><b>收藏</b>
-          <em>点亮的条目，可以写自己的批注</em>
+          <em>点亮与批注</em>
           <span class="hnum" id="cardFav">0</span>
         </button>
         <button class="hcard" data-go="notice">
           <span class="hic">✎</span><b>公告</b>
-          <em>更新日志与使用注意</em>
+          <em>更新与说明</em>
           <span class="hnum" id="cardNotice"></span>
         </button>
         <button class="hcard" data-go="query">
           <span class="hic">⌕</span><b>数据查询</b>
-          <em>按大洲、国家、月份筛选</em>
+          <em>筛选全站</em>
           <span class="hnum" id="cardQuery"></span>
         </button>
       </div>
@@ -901,7 +924,9 @@ function render(){
   const date = new Date(2026, m-1, d);
   const week = "日一二三四五六"[date.getDay()];
 
-  $("#datenum").textContent = pad(m) + "." + pad(d);
+  const dn = $("#datenum");
+  dn.textContent = pad(m) + "." + pad(d);
+  dn.classList.remove("pop"); void dn.offsetWidth; dn.classList.add("pop");
   $("#railDate").textContent = pad(m) + "." + pad(d);
   $("#cnDate").textContent = CNM[m-1] + "月" + cnDay(d);
   const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
@@ -1013,9 +1038,12 @@ function render(){
   });
   box.querySelectorAll(".row").forEach(r => {
     r.addEventListener("click", () => {
-      r.classList.toggle("open");
+      const open = !r.classList.contains("open");
+      r.classList.toggle("open", open);
       const pm = r.querySelector(".pm");
-      if (pm) pm.textContent = r.classList.contains("open") ? "−" : "+";
+      if (pm) pm.textContent = open ? "−" : "+";
+      const dt = r.querySelector(".dt");
+      if (dt) dt.style.maxHeight = open ? (dt.scrollHeight + 10) + "px" : "0px";
     });
   });
 
@@ -1100,18 +1128,27 @@ document.querySelectorAll("#countries path").forEach(p => {
 });
 $("#clearBtn").addEventListener("click", resetFilter);
 
-async function goTo(k){
+async function goTo(k, dir){
   document.body.style.overflow = "";
   if (typeof sheet !== "undefined" && sheet) sheet.hidden = true;
+  const box = $("#rows");
+  if (box) box.classList.add("swap-out");
+  await new Promise(r => setTimeout(r, 150));
   cur = k; country = null; expanded = false;
   const _note = document.getElementById("dayNote"); if (_note) _note.hidden = true;
-  $("#rows").innerHTML = '<div class="loading">LOADING…</div>';
   await load();
   render();
+  if (box){
+    box.classList.remove("swap-out");
+    box.classList.remove("swap-left", "swap-right");
+    if (dir) box.classList.add(dir > 0 ? "swap-right" : "swap-left");
+    void box.offsetWidth;
+    box.classList.add("swap-in");
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-$("#prev").addEventListener("click", e => goTo(e.currentTarget.dataset.k));
-$("#next").addEventListener("click", e => goTo(e.currentTarget.dataset.k));
+$("#prev").addEventListener("click", e => goTo(e.currentTarget.dataset.k, -1));
+$("#next").addEventListener("click", e => goTo(e.currentTarget.dataset.k, 1));
 
 /* 功能中心 */
 const hub = document.getElementById("hub");
