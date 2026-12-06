@@ -202,6 +202,73 @@
     color:var(--fg2); background:rgba(120,160,255,.05); border:1px dashed var(--line-2); border-radius:2px; cursor:pointer;}
   .more:active{background:rgba(77,141,255,.14); color:#fff;}
 
+  /* 功能中心 */
+  .fab{position:fixed; right:16px; bottom:calc(env(safe-area-inset-bottom) + 22px); z-index:35;
+    width:52px; height:52px; border-radius:50%; display:grid; place-items:center;
+    appearance:none; border:1px solid rgba(214,180,122,.42); color:#e7d3a6;
+    background:radial-gradient(circle at 32% 26%, rgba(214,180,122,.22), rgba(9,13,22,.94) 70%);
+    box-shadow:0 10px 28px rgba(0,0,0,.55); cursor:pointer; transition:transform .2s;}
+  .fab:active{transform:scale(.93);}
+  .fab svg{width:20px; height:20px; fill:currentColor; opacity:.9;}
+  .hub{position:fixed; inset:0; z-index:80; display:none; overflow:hidden;
+    background:radial-gradient(120% 70% at 50% 0%, #0b1322, #05070d 62%);}
+  .hub.open{display:block;}
+  .hub-bg{position:absolute; inset:0; pointer-events:none; overflow:hidden;}
+  .hub-bg i{position:absolute; bottom:-10px; width:2px; height:2px; border-radius:50%;
+    background:rgba(214,180,122,.55); box-shadow:0 0 6px rgba(214,180,122,.6);
+    animation:drift linear infinite;}
+  @keyframes drift{0%{transform:translateY(0); opacity:0;} 12%{opacity:.9;} 100%{transform:translateY(-72vh); opacity:0;}}
+  .hub-top{position:absolute; top:0; left:0; right:0; z-index:2; display:flex; align-items:center;
+    justify-content:space-between; padding:calc(env(safe-area-inset-top) + 14px) 22px 6px;}
+  .hub-brand{font-family:var(--mono); font-size:10px; letter-spacing:.26em; color:var(--muted);}
+  .hub-top button{appearance:none; border:0; background:none; color:var(--fg2); font-size:18px; cursor:pointer;}
+  .hub-view{position:absolute; inset:0; padding:calc(env(safe-area-inset-top) + 54px) 22px calc(env(safe-area-inset-bottom) + 18px);
+    display:flex; flex-direction:column; opacity:0; transform:translateY(16px); pointer-events:none;
+    transition:opacity .26s ease, transform .32s cubic-bezier(.2,.8,.2,1);}
+  .hub-view.on{opacity:1; transform:none; pointer-events:auto;}
+  .hub-hint{font-family:var(--mono); font-size:10px; letter-spacing:.2em; color:var(--muted); margin:4px 0 2px;}
+  .hub-cards{position:relative; flex:1; margin-top:14px;}
+  .hcard{position:absolute; width:79%; padding:18px 18px 16px; border-radius:22px; text-align:left;
+    appearance:none; color:var(--fg); cursor:pointer;
+    background:linear-gradient(155deg, rgba(24,34,56,.95), rgba(9,13,22,.98));
+    border:1px solid rgba(150,175,220,.16);
+    box-shadow:0 24px 48px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.045);
+    transition:transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .3s;
+    animation:cardIn .55s ease both;}
+  .hcard:nth-child(1){top:1%; left:0; transform:rotate(-6deg); animation-delay:.04s;}
+  .hcard:nth-child(2){top:32%; right:0; transform:rotate(4.5deg); animation-delay:.12s;}
+  .hcard:nth-child(3){top:63%; left:5%; transform:rotate(-2.5deg); animation-delay:.2s;}
+  @keyframes cardIn{from{opacity:0; filter:blur(8px);} to{opacity:1; filter:blur(0);}}
+  .hcard:active{transform:rotate(0deg) scale(.97);}
+  .hcard .hic{position:absolute; top:15px; right:17px; font-size:17px; color:rgba(214,180,122,.8);}
+  .hcard b{display:block; font-size:17px; letter-spacing:.06em;}
+  .hcard em{display:block; font-style:normal; font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:.04em;}
+  .hcard .hnum{position:absolute; bottom:13px; right:17px; font-family:var(--mono); font-size:10px; color:rgba(120,160,255,.7);}
+  .hub-hd{display:flex; align-items:baseline; gap:10px; margin-bottom:10px;}
+  .hub-hd button{appearance:none; border:0; background:none; color:var(--blue); font-size:17px; cursor:pointer;}
+  .hub-hd b{font-size:14px; letter-spacing:.08em;}
+  .hub-hd em{font-style:normal; font-family:var(--mono); font-size:10px; color:var(--muted); margin-left:auto;}
+  .hub-body{flex:1; overflow:auto; padding-bottom:16px; -webkit-overflow-scrolling:touch;}
+  .favrow{border-top:1px solid rgba(120,160,255,.1); padding:10px 0 10px;}
+  .favrow:first-child{border-top:0;}
+  .favrow .fmain{display:flex; align-items:baseline; gap:8px; cursor:pointer;}
+  .favrow .fd{font-family:var(--mono); font-size:9.5px; color:var(--muted); flex:none; width:38px;}
+  .favrow .fy{font-family:var(--mono); font-size:11px; color:var(--blue); flex:none; width:38px;}
+  .favrow .ft{font-size:12.5px; color:var(--fg2); line-height:1.5; flex:1; min-width:0;}
+  .favrow .ft b{color:var(--fg); font-weight:500;}
+  .favrow .ft em{display:block; font-style:normal; font-size:9.5px; color:var(--muted); margin-top:2px;}
+  .favrow .fx{flex:none; appearance:none; border:0; background:none; color:var(--muted); font-size:13px; padding:2px 4px; cursor:pointer;}
+  .fnote{width:100%; box-sizing:border-box; margin-top:8px; min-height:50px; resize:vertical;
+    font:inherit; font-size:12px; line-height:1.6; color:var(--fg2); background:rgba(120,160,255,.04);
+    border:1px solid var(--line); border-radius:6px; padding:8px 10px; outline:none;
+    transition:border-color .2s, background .2s;}
+  .fnote:focus{border-color:rgba(77,141,255,.5); background:rgba(77,141,255,.06);}
+  .fnote.saved{border-color:rgba(47,220,203,.55);}
+  .noticerow{border-top:1px solid rgba(120,160,255,.1); padding:12px 0;}
+  .noticerow:first-child{border-top:0;}
+  .noticerow .nd{font-family:var(--mono); font-size:9.5px; color:var(--muted); letter-spacing:.1em;}
+  .noticerow b{display:block; font-size:13px; margin:4px 0; color:var(--fg);}
+  .noticerow p{margin:0; font-size:12px; line-height:1.7; color:var(--fg2);}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -611,36 +678,70 @@
     </div>
   </div>
 
-    <div class="sheet" id="filterSheet" hidden>
-    <div class="mask" id="filterMask"></div>
-    <div class="panel fpanel">
-      <div class="hd"><b>筛选</b><button id="filterClose" aria-label="关闭">✕</button></div>
-      <div id="fStep1">
-        <div class="mlabel">范围</div>
-        <div class="fchips" id="scopeChips"></div>
-        <div id="monthWrap" hidden>
-          <div class="mlabel">月份</div>
-          <div class="fchips" id="monthChips"></div>
-        </div>
-        <div class="mlabel">大洲</div>
-        <div class="fchips" id="regionChips"></div>
-        <div class="mlabel">国家</div>
-        <select id="countrySel" class="fsel"></select>
-        <div class="ft"><button id="doFilter">查看结果</button></div>
-      </div>
-      <div id="fStep2" hidden>
-        <div class="fhead"><button id="filterBack" aria-label="返回">←</button><b id="fTitle">筛选结果</b><span id="fCount"></span></div>
-        <div class="flist" id="fList"></div>
-      </div>
-    </div>
-  </div>
+  <button id="hubBtn" class="fab" aria-label="功能">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+  </button>
 
-  <div class="sheet" id="favSheet" hidden>
-    <div class="mask" id="favMask"></div>
-    <div class="panel">
-      <div class="hd"><b>我的收藏</b><em id="favTotal" class="fcount"></em><button id="favClose" aria-label="关闭">✕</button></div>
-      <div class="favlist" id="favList"></div>
+  <div id="hub" class="hub" aria-hidden="true">
+    <div class="hub-bg" id="hubBg"></div>
+    <div class="hub-top">
+      <span class="hub-brand">HISTORY / 365</span>
+      <button id="hubClose" aria-label="关闭">✕</button>
     </div>
+
+    <section class="hub-view on" id="view-home">
+      <div class="hub-hint">选择一项</div>
+      <div class="hub-cards">
+        <button class="hcard" data-go="fav">
+          <span class="hic">★</span><b>收藏</b>
+          <em>点亮的条目，可以写自己的批注</em>
+          <span class="hnum" id="cardFav">0</span>
+        </button>
+        <button class="hcard" data-go="notice">
+          <span class="hic">✎</span><b>公告</b>
+          <em>更新日志与使用注意</em>
+          <span class="hnum" id="cardNotice"></span>
+        </button>
+        <button class="hcard" data-go="query">
+          <span class="hic">⌕</span><b>数据查询</b>
+          <em>按大洲、国家、月份筛选</em>
+          <span class="hnum" id="cardQuery"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="hub-view" id="view-fav">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>我的收藏</b><em id="favTotal"></em></div>
+      <div class="hub-body"><div id="favList"></div></div>
+    </section>
+
+    <section class="hub-view" id="view-notice">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>公告</b></div>
+      <div class="hub-body"><div id="noticeList"></div></div>
+    </section>
+
+    <section class="hub-view" id="view-query">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>数据查询</b></div>
+      <div class="hub-body">
+        <div id="fStep1">
+          <div class="mlabel">范围</div>
+          <div class="fchips" id="scopeChips"></div>
+          <div id="monthWrap" hidden>
+            <div class="mlabel">月份</div>
+            <div class="fchips" id="monthChips"></div>
+          </div>
+          <div class="mlabel">大洲</div>
+          <div class="fchips" id="regionChips"></div>
+          <div class="mlabel">国家</div>
+          <select id="countrySel" class="fsel"></select>
+          <div class="ft"><button id="doFilter">查看结果</button></div>
+        </div>
+        <div id="fStep2" hidden>
+          <div class="fhead"><button id="filterBack" aria-label="返回">←</button><b id="fTitle">筛选结果</b><span id="fCount"></span></div>
+          <div class="flist" id="fList"></div>
+        </div>
+      </div>
+    </section>
   </div>
 
 <div class="foot">
@@ -681,6 +782,7 @@ function syncFavs(){
   const n = Object.keys(favs).length;
   const el = document.getElementById("favN"); if (el) el.textContent = n ? String(n) : "";
   const t = document.getElementById("favTotal"); if (t) t.textContent = n ? n + " 条" : "";
+  const cf = document.getElementById("cardFav"); if (cf) cf.textContent = n ? String(n) : "0";
 }
 function toggleFav(id, e){
   if (favs[id]) delete favs[id];
@@ -694,6 +796,8 @@ function renderFavs(){
     if (A.k !== B.k) return A.k < B.k ? -1 : 1;
     return A.y - B.y;
   });
+  const total = document.getElementById("favTotal");
+  if (total) total.textContent = ids.length ? ids.length + " 条" : "";
   if (!ids.length){
     box.innerHTML = '<div class="empty"><b>还没有收藏</b>点事件右上角的星标，就会存到这里。</div>';
     return;
@@ -701,24 +805,43 @@ function renderFavs(){
   box.innerHTML = ids.map(id => {
     const f = favs[id];
     const title = f.s || f.t.slice(0, 26);
-    return '<div class="favitem" data-k="' + f.k + '">' +
-      '<span class="fd">' + f.k + '</span>' +
-      '<span class="fy">' + fmtYear(f.y) + '</span>' +
-      '<span class="ft"><b>' + title + '</b>' + (f.c ? '<em>' + f.c + '</em>' : '') + '</span>' +
-      '<button class="fx" data-id="' + id + '" aria-label="取消收藏">✕</button>' +
+    return '<div class="favrow" data-id="' + id + '">' +
+      '<div class="fmain">' +
+        '<span class="fd">' + f.k + '</span>' +
+        '<span class="fy">' + fmtYear(f.y) + '</span>' +
+        '<span class="ft"><b>' + esc(title) + '</b><em>' + esc(f.c) + '</em></span>' +
+        '<button class="fx" data-id="' + id + '" aria-label="取消收藏">✕</button>' +
+      '</div>' +
+      '<textarea class="fnote" data-id="' + id + '" rows="2" placeholder="写点你的批注…">' + esc(f.note) + '</textarea>' +
     '</div>';
   }).join("");
-  box.querySelectorAll(".favitem").forEach(it => {
-    it.addEventListener("click", ev => {
+  box.querySelectorAll(".fmain").forEach(m => {
+    m.addEventListener("click", ev => {
       if (ev.target.classList.contains("fx")) return;
-      closeFav(); goTo(it.dataset.k);
+      const id = m.parentElement.dataset.id;
+      if (favs[id]) { closeHub(); goTo(favs[id].k); }
     });
   });
   box.querySelectorAll(".fx").forEach(b => {
     b.addEventListener("click", ev => {
       ev.stopPropagation();
       const id = b.dataset.id;
-      if (favs[id]){ delete favs[id]; saveFavs(); syncFavs(); renderFavs(); }
+      if (favs[id]) { delete favs[id]; saveFavs(); syncFavs(); renderFavs(); }
+    });
+  });
+  box.querySelectorAll(".fnote").forEach(t => {
+    let timer = null;
+    t.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const id = t.dataset.id;
+        if (favs[id]) {
+          favs[id].note = t.value;
+          saveFavs();
+          t.classList.add("saved");
+          setTimeout(() => t.classList.remove("saved"), 900);
+        }
+      }, 350);
     });
   });
 }
@@ -990,11 +1113,75 @@ async function goTo(k){
 $("#prev").addEventListener("click", e => goTo(e.currentTarget.dataset.k));
 $("#next").addEventListener("click", e => goTo(e.currentTarget.dataset.k));
 
+/* 功能中心 */
+const hub = document.getElementById("hub");
+let hubView = "home", notices = null;
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function spawnParticles(){
+  const bg = document.getElementById("hubBg");
+  if (!bg || bg.childElementCount) return;
+  for (let i = 0; i < 18; i++){
+    const p = document.createElement("i");
+    p.style.left = (Math.random()*100).toFixed(1) + "%";
+    p.style.animationDuration = (9 + Math.random()*9).toFixed(1) + "s";
+    p.style.animationDelay = (-Math.random()*12).toFixed(1) + "s";
+    p.style.opacity = (0.2 + Math.random()*0.5).toFixed(2);
+    bg.appendChild(p);
+  }
+}
+function openHub(view){
+  spawnParticles();
+  hub.classList.add("open");
+  hub.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  showView(view || "home");
+  syncFavs(); renderFavs(); renderNotices();
+}
+function closeHub(){
+  hub.classList.remove("open");
+  hub.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+function showView(v){
+  hubView = v;
+  document.querySelectorAll(".hub-view").forEach(el => el.classList.toggle("on", el.id === "view-" + v));
+  if (v === "fav") renderFavs();
+  if (v === "notice") renderNotices();
+  if (v === "query"){ showFilterStep(1); ensureIndex().then(renderFilterChips).catch(() => {}); }
+}
+function openFilter(){ openHub("query"); }
+function closeFilter(){ showView("home"); }
+function openFav(){ openHub("fav"); }
+function closeFav(){ closeHub(); }
+document.querySelectorAll(".hcard").forEach(b => b.addEventListener("click", () => showView(b.dataset.go)));
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", () => showView("home")));
+document.getElementById("hubClose").addEventListener("click", closeHub);
+document.getElementById("hubBtn").addEventListener("click", () => openHub("home"));
+document.getElementById("favBtn").addEventListener("click", () => openHub("fav"));
+document.getElementById("filterBtn").addEventListener("click", () => openHub("query"));
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !hub.classList.contains("open")) return;
+  if (hubView === "home") closeHub(); else showView("home");
+});
+
+/* 公告 */
+async function renderNotices(){
+  const box = document.getElementById("noticeList"); if (!box) return;
+  if (!notices){
+    try { const r = await fetch("data/notice.json", { cache: "no-cache" }); notices = await r.json(); }
+    catch(e){ notices = []; }
+  }
+  const c = document.getElementById("cardNotice");
+  if (c) c.textContent = notices.length ? String(notices.length) : "";
+  if (!notices.length){ box.innerHTML = '<div class="empty"><b>暂无公告</b></div>'; return; }
+  box.innerHTML = notices.map(n =>
+    '<div class="noticerow"><span class="nd">' + esc(n.d) + '</span><b>' + esc(n.t) + '</b><p>' + esc(n.b) + '</p></div>'
+  ).join("");
+}
+
 /* 筛选 */
 const F_REGIONS = ["全部","亚洲","欧洲","非洲","美洲","大洋洲"];
-let fIndex = null, fScope = "year", fMonth = null, fRegion = "全部", fCountry = "";
-let fCountryBuilt = false;
-const filterSheet = document.getElementById("filterSheet");
+let fIndex = null, fScope = "year", fMonth = null, fRegion = "全部", fCountry = "", fCountryBuilt = false;
 function filterLabel(){
   const sc = fScope === "year" ? "全年" : fScope === "month" ? (+fMonth) + " 月" : "当天";
   return (fCountry || fRegion) + " · " + sc;
@@ -1003,6 +1190,8 @@ async function ensureIndex(){
   if (fIndex) return fIndex;
   const r = await fetch("data/index.json", { cache: "no-cache" });
   fIndex = await r.json();
+  const c = document.getElementById("cardQuery");
+  if (c) c.textContent = fIndex.length ? String(fIndex.length) : "";
   return fIndex;
 }
 function fChips(box, items, active, onPick){
@@ -1047,17 +1236,6 @@ function showFilterStep(n){
   document.getElementById("fStep1").hidden = n !== 1;
   document.getElementById("fStep2").hidden = n !== 2;
 }
-function openFilter(){
-  filterSheet.hidden = false;
-  document.body.style.overflow = "hidden";
-  showFilterStep(1);
-  ensureIndex().then(renderFilterChips).catch(() => {});
-}
-function closeFilter(){
-  filterSheet.hidden = true;
-  document.body.style.overflow = "";
-  showFilterStep(1);
-}
 function runFilter(){
   ensureIndex().then(list => {
     const rows = list.filter(r => {
@@ -1086,14 +1264,11 @@ function runFilter(){
     if (rows.length > cap) html += '<div class="empty"><b>仅显示前 ' + cap + ' 条</b>缩小范围会更快。</div>';
     box.innerHTML = html;
     box.querySelectorAll(".fitem").forEach(it => {
-      it.addEventListener("click", () => { closeFilter(); goTo(it.dataset.k); });
+      it.addEventListener("click", () => { closeHub(); goTo(it.dataset.k); });
     });
     showFilterStep(2);
   }).catch(() => {});
 }
-document.getElementById("filterBtn").addEventListener("click", openFilter);
-document.getElementById("filterClose").addEventListener("click", closeFilter);
-document.getElementById("filterMask").addEventListener("click", closeFilter);
 document.getElementById("doFilter").addEventListener("click", runFilter);
 document.getElementById("countrySel").addEventListener("change", e => {
   fCountry = e.target.value;
@@ -1101,18 +1276,7 @@ document.getElementById("countrySel").addEventListener("change", e => {
   renderFilterChips();
 });
 document.getElementById("filterBack").addEventListener("click", () => showFilterStep(1));
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && filterSheet && !filterSheet.hidden) closeFilter();
-});
 
-/* 收藏库 */
-const favSheet = document.getElementById("favSheet");
-function openFav(){ renderFavs(); syncFavs(); favSheet.hidden = false; document.body.style.overflow = "hidden"; }
-function closeFav(){ favSheet.hidden = true; document.body.style.overflow = ""; }
-document.getElementById("favBtn").addEventListener("click", openFav);
-document.getElementById("favClose").addEventListener("click", closeFav);
-document.getElementById("favMask").addEventListener("click", closeFav);
-document.addEventListener("keydown", e => { if (e.key === "Escape" && favSheet && !favSheet.hidden) closeFav(); });
 
 /* 启动 */
 async function load(){
