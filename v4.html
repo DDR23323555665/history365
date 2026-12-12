@@ -391,6 +391,7 @@
     background:rgba(120,160,255,.08); border:1px solid var(--line); border-radius:4px; padding:6px 12px; cursor:pointer;}
   .hm-ctl span{font-family:var(--mono); font-size:8.5px; color:var(--muted);}
   .hcard:nth-child(5){grid-column:1 / span 2;}
+  .hcard:nth-child(7){grid-column:1 / span 2;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -595,6 +596,23 @@
   .wn-list b{display:block; color:var(--fg); font-weight:500; font-size:12.5px; margin-bottom:2px;}
   .wn-btn{width:100%; appearance:none; font:inherit; font-size:13px; font-weight:600; color:#06101f;
     background:linear-gradient(180deg,#b7d2ff,#6ea4ff); border:0; border-radius:8px; padding:12px; cursor:pointer;}
+
+
+  /* 3D 地球 */
+  .glb-wrap{position:relative; width:100%; aspect-ratio:1/1; max-width:420px; margin:0 auto 10px;}
+  #globeCanvas{width:100%; height:100%; display:block; border-radius:50%; touch-action:none;}
+  .glb-bar{display:flex; align-items:center; gap:8px; margin-bottom:10px;}
+  .glb-chips{display:flex; gap:5px; flex-wrap:wrap; flex:1;}
+  .glb-chips button{appearance:none; font:inherit; font-size:10.5px; color:var(--fg2);
+    background:rgba(120,160,255,.07); border:1px solid var(--line); border-radius:999px; padding:5px 10px; cursor:pointer;}
+  .glb-chips button[aria-pressed="true"]{color:#fff; border-color:rgba(77,141,255,.7); background:rgba(77,141,255,.22);}
+  .glb-btn{appearance:none; font:inherit; font-size:10.5px; color:var(--fg2);
+    background:rgba(120,160,255,.07); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer;}
+  .glb-list{min-height:40px;}
+  .glb-tip{font-size:11px; line-height:1.7; color:var(--muted); margin:2px 0 8px;}
+  .glb-row{display:flex; gap:8px; align-items:baseline; padding:8px 2px; border-top:1px solid rgba(120,160,255,.08); cursor:pointer;}
+  .glb-row span{font-family:var(--mono); font-size:9.5px; color:var(--blue); flex:none; width:38px;}
+  .glb-row b{font-size:12px; font-weight:500; color:var(--fg2); line-height:1.5;}
 
 </style>
 </head>
@@ -928,6 +946,11 @@
           <em>那天发生过什么</em>
           <span class="hnum" id="cardBirth"></span>
         </button>
+        <button class="hcard" data-go="globe">
+          <span class="hic">◍</span><b>转动地球</b>
+          <em>拖动旋转 · 点国家</em>
+          <span class="hnum"></span>
+        </button>
       </div>
     </section>
 
@@ -1009,6 +1032,19 @@
         </div>
         <button class="qbtn" id="bGo">看看那天</button>
         <div id="birthOut"></div>
+      </div>
+    </section>
+
+
+    <section class="hub-view" id="view-globe">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>转动地球</b><em id="glbName"></em></div>
+      <div class="hub-body">
+        <div class="glb-wrap"><canvas id="globeCanvas"></canvas></div>
+        <div class="glb-bar">
+          <div class="glb-chips" id="glbChips"></div>
+          <button class="glb-btn" id="glbReset">重置</button>
+        </div>
+        <div class="glb-list" id="glbList"></div>
       </div>
     </section>
 
@@ -1660,6 +1696,7 @@ function showView(v){
   if (v === "quiz") qzShow().catch(() => {});
   if (v === "theme") thmShow().catch(() => {});
   if (v === "birth") brtShow();
+  if (v === "globe") glbOpen();
 }
 function openFilter(){ openHub("query"); }
 function closeFilter(){ showView("home"); }
@@ -2323,6 +2360,301 @@ async function brtRender(b){
   }
   setTimeout(warm, 5000);
 })();
+
+/* ===== 3D 地球 ===== */
+const GLB = { data: null, rot: [105, 25], zoom: 1, sel: null, vel: [0, 0], down: null, moved: 0, raf: 0 };
+const GLB_ALIAS = { "印尼": "印度尼西亚" };
+const GLB_REGION = {
+  "全球": [105, 25, 1],
+  "亚洲": [95, 30, 1.35],
+  "欧洲": [15, 52, 1.35],
+  "非洲": [20, 2, 1.35],
+  "美洲": [-75, 10, 1.35],
+  "大洋洲": [150, -25, 1.35]
+};
+
+function glbD2R(d){ return d * Math.PI / 180; }
+function glbR2D(r){ return r * 180 / Math.PI; }
+
+function glbProject(lon, lat, rot, R){
+  const l = glbD2R(lon), p = glbD2R(lat), l0 = glbD2R(rot[0]), p0 = glbD2R(rot[1]);
+  const cp = Math.cos(p), sp = Math.sin(p);
+  const dl = l - l0;
+  const x = cp * Math.sin(dl);
+  const y = Math.cos(p0) * sp - Math.sin(p0) * cp * Math.cos(dl);
+  const vis = Math.sin(p0) * sp + Math.cos(p0) * cp * Math.cos(dl);
+  return [x, y, vis];
+}
+
+function glbUnproject(x, y, rot){
+  const rho = Math.hypot(x, y);
+  if (rho > 1) return null;
+  const c = Math.asin(Math.min(1, rho));
+  const p0 = glbD2R(rot[1]), l0 = glbD2R(rot[0]);
+  const sc = Math.sin(c), cc = Math.cos(c);
+  const lat = Math.asin(cc * Math.sin(p0) + (rho ? y * sc * Math.cos(p0) / rho : 0));
+  const lon = l0 + Math.atan2(x * sc, rho ? rho * cc * Math.cos(p0) - y * sc * Math.sin(p0) : 1);
+  return [glbR2D(lon), glbR2D(lat)];
+}
+
+function glbResize(){
+  const cv = document.getElementById("globeCanvas");
+  if (!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || 320;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(w * dpr);
+  cv._dpr = dpr;
+}
+
+function glbDraw(){
+  const cv = document.getElementById("globeCanvas");
+  if (!cv) return;
+  const g = cv.getContext && cv.getContext("2d");
+  if (!g) return;
+  const dpr = cv._dpr || 1;
+  const W = cv.width / dpr, H = cv.height / dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, base = Math.min(W, H) / 2 - 4;
+  const R = base * GLB.zoom;
+
+  g.save();
+  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2); g.clip();
+
+  const og = g.createRadialGradient(cx - base * .35, cy - base * .4, base * .1, cx, cy, base);
+  og.addColorStop(0, "rgba(46,92,170,.55)");
+  og.addColorStop(.65, "rgba(16,30,58,.9)");
+  og.addColorStop(1, "rgba(6,10,20,1)");
+  g.fillStyle = og; g.fillRect(0, 0, W, H);
+
+  // 经纬网
+  g.strokeStyle = "rgba(120,160,255,.10)"; g.lineWidth = .6;
+  for (let lon = -180; lon < 180; lon += 30){
+    g.beginPath();
+    let on = false;
+    for (let lat = -85; lat <= 85; lat += 5){
+      const [x, y, v] = glbProject(lon, lat, GLB.rot, R);
+      if (v > 0){ const sx = cx + x * R, sy = cy - y * R; on ? g.lineTo(sx, sy) : g.moveTo(sx, sy); on = true; }
+      else on = false;
+    }
+    g.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30){
+    g.beginPath();
+    let on = false;
+    for (let lon = -180; lon <= 180; lon += 5){
+      const [x, y, v] = glbProject(lon, lat, GLB.rot, R);
+      if (v > 0){ const sx = cx + x * R, sy = cy - y * R; on ? g.lineTo(sx, sy) : g.moveTo(sx, sy); on = true; }
+      else on = false;
+    }
+    g.stroke();
+  }
+
+  const list = GLB.data || [];
+  for (const c of list){
+    const isSel = GLB.sel === c.n;
+    g.beginPath();
+    for (const ring of c.r){
+      let on = false;
+      for (const p of ring){
+        const [x, y, v] = glbProject(p[0], p[1], GLB.rot, R);
+        if (v > 0){
+          const sx = cx + x * R, sy = cy - y * R;
+          if (on) g.lineTo(sx, sy); else { g.moveTo(sx, sy); on = true; }
+        } else on = false;
+      }
+      g.closePath();
+    }
+    g.fillStyle = isSel ? "rgba(255,180,84,.75)" : "rgba(110,150,240,.28)";
+    g.fill();
+    g.strokeStyle = isSel ? "rgba(255,215,150,.95)" : "rgba(150,185,255,.45)";
+    g.lineWidth = isSel ? 1.2 : .5;
+    g.stroke();
+  }
+  g.restore();
+
+  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2);
+  g.strokeStyle = "rgba(120,160,255,.35)"; g.lineWidth = 1; g.stroke();
+
+  if (GLB.sel){
+    const c = list.find(x => x.n === GLB.sel);
+    if (c){
+      let sx = 0, sy = 0, no = 0;
+      for (const ring of c.r) for (const p of ring){
+        const [x, y, v] = glbProject(p[0], p[1], GLB.rot, R);
+        if (v > 0){ sx += x; sy += y; no++; }
+      }
+      if (no > 10){
+        g.font = "600 11px ui-monospace, monospace";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        const tx = cx + sx / no * R, ty = cy - sy / no * R;
+        const w = g.measureText(c.n).width + 10;
+        g.fillStyle = "rgba(5,9,16,.82)";
+        g.fillRect(tx - w / 2, ty - 9, w, 18);
+        g.fillStyle = "#ffe2b0";
+        g.fillText(c.n, tx, ty);
+      }
+    }
+  }
+}
+
+function glbStop(){ if (GLB.raf){ cancelAnimationFrame(GLB.raf); GLB.raf = 0; } }
+
+function glbInertia(){
+  if (Math.abs(GLB.vel[0]) < .02 && Math.abs(GLB.vel[1]) < .02){ GLB.vel = [0, 0]; GLB.raf = 0; return; }
+  GLB.rot[0] -= GLB.vel[0];
+  GLB.rot[1] = Math.max(-85, Math.min(85, GLB.rot[1] + GLB.vel[1]));
+  GLB.vel[0] *= .93; GLB.vel[1] *= .93;
+  glbDraw();
+  GLB.raf = requestAnimationFrame(glbInertia);
+}
+
+function glbPick(px, py){
+  const cv = document.getElementById("globeCanvas");
+  if (!cv) return null;
+  const dpr = cv._dpr || 1;
+  const W = cv.width / dpr, H = cv.height / dpr;
+  const base = Math.min(W, H) / 2 - 4, R = base * GLB.zoom;
+  const cx = W / 2, cy = H / 2;
+  const nx = (px - cx) / R, ny = -(py - cy) / R;
+  if (Math.hypot(nx, ny) > 1) return null;
+  const ll = glbUnproject(nx, ny, GLB.rot);
+  if (!ll) return null;
+  const [lon, lat] = ll;
+  const list = GLB.data || [];
+  for (const c of list){
+    for (const ring of c.r){
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+        let xi = ring[i][0], xj = ring[j][0];
+        const yi = ring[i][1], yj = ring[j][1];
+        // 处理跨 180 度经线
+        if (Math.abs(xi - lon) > 180) xi += xi < lon ? 360 : -360;
+        if (Math.abs(xj - lon) > 180) xj += xj < lon ? 360 : -360;
+        if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      if (inside) return c.n;
+    }
+  }
+  return null;
+}
+
+function glbSelect(name){
+  GLB.sel = name;
+  const label = document.getElementById("glbName");
+  if (label) label.textContent = name || "";
+  glbDraw();
+  glbList(name);
+}
+
+async function glbList(name){
+  const box = document.getElementById("glbList");
+  if (!box) return;
+  if (!name){
+    box.innerHTML = '<div class="glb-tip">拖动地球旋转，点一个国家看它在这 365 天里出现过什么。</div>';
+    return;
+  }
+  const country = GLB_ALIAS[name] || name;
+  box.innerHTML = '<div class="glb-tip">读取中…</div>';
+  let rows = [];
+  try {
+    const idx = await ensureIndex();
+    rows = idx.filter(r => r[3] === country);
+  } catch (e) {}
+  if (!rows.length){
+    box.innerHTML = '<div class="glb-tip">「' + esc(country) + '」暂时没有收录条目。</div>';
+    return;
+  }
+  rows.sort((a, b) => b[1] - a[1]);
+  box.innerHTML = '<div class="glb-tip">' + esc(country) + ' · ' + rows.length + ' 条</div>' +
+    rows.slice(0, 8).map(r =>
+      '<div class="glb-row" data-k="' + esc(r[0]) + '"><span>' + fmtYear(r[1]) + '</span><b>' +
+      esc(r[2]) + '</b></div>').join("");
+  box.querySelectorAll(".glb-row").forEach(el => el.addEventListener("click", () => {
+    closeHub();
+    goTo(el.dataset.k);
+  }));
+}
+
+function glbBind(){
+  const cv = document.getElementById("globeCanvas");
+  if (!cv || cv.dataset.bound) return;
+  cv.dataset.bound = "1";
+  const pos = ev => {
+    const r = cv.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  };
+  cv.addEventListener("pointerdown", ev => {
+    glbStop();
+    const [x, y] = pos(ev);
+    GLB.down = { x: x, y: y, lon: GLB.rot[0], lat: GLB.rot[1] };
+    GLB.moved = 0;
+    try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  cv.addEventListener("pointermove", ev => {
+    if (!GLB.down) return;
+    const [x, y] = pos(ev);
+    const dx = x - GLB.down.x, dy = y - GLB.down.y;
+    GLB.moved = Math.max(GLB.moved, Math.hypot(dx, dy));
+    GLB.rot[0] = GLB.down.lon - dx * 0.35 / GLB.zoom;
+    GLB.rot[1] = Math.max(-85, Math.min(85, GLB.down.lat + dy * 0.35 / GLB.zoom));
+    GLB.vel = [-dx * 0.02, dy * 0.02];
+    glbDraw();
+  });
+  cv.addEventListener("pointerup", ev => {
+    if (!GLB.down) return;
+    const [x, y] = pos(ev);
+    const moved = GLB.moved;
+    GLB.down = null;
+    if (moved < 8){
+      const hit = glbPick(x, y);
+      glbSelect(hit);
+      GLB.vel = [0, 0];
+    } else if (Math.abs(GLB.vel[0]) > .05 || Math.abs(GLB.vel[1]) > .05){
+      if (!GLB.raf) GLB.raf = requestAnimationFrame(glbInertia);
+    }
+  });
+  cv.addEventListener("pointercancel", () => { GLB.down = null; });
+  cv.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    GLB.zoom = Math.max(.8, Math.min(2.2, GLB.zoom - ev.deltaY * .001));
+    glbDraw();
+  }, { passive: false });
+}
+
+async function glbOpen(){
+  const cv = document.getElementById("globeCanvas");
+  if (!cv) return;
+  if (!GLB.data){
+    try {
+      const r = await fetch("data/globe.json", { cache: "no-cache" });
+      GLB.data = await r.json();
+    } catch (e) { GLB.data = []; }
+  }
+  const chips = document.getElementById("glbChips");
+  if (chips && !chips.childElementCount){
+    Object.keys(GLB_REGION).forEach(k => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = k;
+      b.addEventListener("click", () => {
+        const v = GLB_REGION[k];
+        GLB.rot = [v[0], v[1]];
+        GLB.zoom = v[2];
+        glbSelect(null);
+      });
+      chips.appendChild(b);
+    });
+    const rs = document.getElementById("glbReset");
+    if (rs) rs.addEventListener("click", () => { GLB.rot = [105, 25]; GLB.zoom = 1; glbSelect(null); });
+  }
+  glbBind();
+  glbResize();
+  glbDraw();
+  if (!GLB.sel) glbList(null);
+}
+
+window.addEventListener("resize", () => { if (document.getElementById("view-globe").classList.contains("on")){ glbResize(); glbDraw(); } });
 
 </script>
 

@@ -1,5 +1,5 @@
 /* HISTORY / 365 · 离线缓存（导航走网络优先，保证能拿到新版本） */
-const VERSION = "h365-v2.0.2";
+const VERSION = "h365-v2.0.3";
 const SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,8 @@ const SHELL = [
   "./data/days.json",
   "./data/index.json",
   "./data/titles.json",
-  "./data/notice.json"
+  "./data/notice.json",
+  "./data/globe.json"
 ];
 
 self.addEventListener("install", e => {
