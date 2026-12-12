@@ -585,6 +585,8 @@
   .wn h2{margin:8px 0 2px; font-size:21px; letter-spacing:.06em; color:var(--fg); font-weight:600;}
   .wn-sub{margin:0 0 14px; font-size:11px; color:var(--muted); letter-spacing:.04em;}
   .wn-lead{margin:0 0 14px; font-size:12.5px; line-height:1.75; color:var(--fg2);}
+  .wn-mail{margin:0 0 14px; font-size:11.5px; line-height:1.6; color:var(--muted);}
+  .wn-mail a{color:var(--cyan); text-decoration:none; border-bottom:1px solid rgba(47,220,203,.35);}
   .wn-list{list-style:none; margin:0 0 18px; padding:0; border-top:1px solid rgba(120,160,255,.12);}
   .wn-list li{position:relative; padding:10px 0 10px 16px; font-size:12px; line-height:1.7;
     color:var(--fg2); border-bottom:1px solid rgba(120,160,255,.08);}
@@ -2249,7 +2251,7 @@ async function brtRender(b){
 
 /* 2.0 更新公告：开屏结束后弹一次 */
 (function(){
-  var KEY = "h365_whatsnew_v20b";
+  var KEY = "h365_whatsnew_v20c";
   var seen = false;
   try { seen = !!localStorage.getItem(KEY); } catch(e){}
   if (seen) return;
@@ -2400,6 +2402,7 @@ async function brtRender(b){
       <li><b>顺手收拾的</b>1.07 万条补了短标题，重名加了年份；20 组重复事件清掉</li>
       <li><b>隐藏功能</b>打开一次，之后断网也能翻；加到主屏幕，它就是个 App</li>
     </ul>
+    <p class="wn-mail">有想法、发现错漏，写信给我：<a href="mailto:468734832@qq.com">468734832@qq.com</a></p>
     <button class="wn-btn" id="wnGo">开始浏览</button>
   </div>
 </div>
