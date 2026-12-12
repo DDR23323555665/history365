@@ -1406,7 +1406,7 @@ document.addEventListener("keydown", e => {
 });
 
 /* 时间轴 */
-let TL = null, tlSel = 0;
+let TL = null, tlSel = 0, tlStarted = false;
 const TL_MIN = -3000, TL_BIN = 100, TL_MAX = 2026;
 async function ensureTL(){ TL = TL || await ensureIndex(); return TL; }
 function fmtYearStr(y){ return y < 0 ? "公元前 " + (-y) + " 年" : "公元 " + y + " 年"; }
@@ -1419,6 +1419,11 @@ async function renderTimeline(){
   const chart = document.getElementById("tlChart");
   chart.innerHTML = counts.map((c, i) =>
     '<i data-b="' + i + '" style="height:' + Math.max(2, c / max * 100) + '%"></i>').join("");
+  if (!tlStarted){
+    const first = counts.findIndex(c => c > 0);
+    if (first > 0) tlSel = first;
+    tlStarted = true;
+  }
   const pick = b => {
     b = Math.max(0, Math.min(nb - 1, b));
     tlSel = b;
@@ -1477,6 +1482,12 @@ async function renderMapTime(){
   d.forEach(r => { if (r[3]) (years[r[3]] = years[r[3]] || []).push(r[1]); });
   Object.keys(years).forEach(k => years[k].sort((a,b) => a - b));
   const slider = document.getElementById("hmSlider");
+  if (!host.dataset.started){
+    let minY = 2026;
+    d.forEach(r => { if (r[1] < minY) minY = r[1]; });
+    if (+slider.value < minY) slider.value = minY;
+    host.dataset.started = "1";
+  }
   const apply = () => {
     const y = +slider.value;
     document.getElementById("hmYear").textContent = fmtYearStr(y);
@@ -1494,7 +1505,7 @@ async function renderMapTime(){
     const recent = d.filter(r => r[1] <= y && r[1] > y - 60).sort((a,b) => a[1] - b[1]).slice(-12);
     document.getElementById("hmList").innerHTML = recent.map(r =>
       '<div class="tlrow" data-k="' + r[0] + '"><span>' + fmtYear(r[1]) + '</span><b>' + esc(r[2]) + '</b><em>' + esc(r[3] || "") + '</em></div>'
-    ).join("") || '<div class="legend">这段时间没有收录。</div>';
+    ).join("") || '<div class="legend">这段时间没有收录，向右拖动滑杆查看之后的事件。</div>';
     document.querySelectorAll("#hmList .tlrow").forEach(el => el.addEventListener("click", () => { closeHub(); goTo(el.dataset.k); }));
   };
   slider.oninput = apply;
