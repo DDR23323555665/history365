@@ -522,6 +522,62 @@
     text-align:center; font-family:var(--mono); font-size:10px; letter-spacing:.2em;
     color:rgba(169,181,203,.4);}
   @media (prefers-reduced-motion:reduce){#splash{display:none;}}
+/* ===== v3 功能 ===== */
+.quiz-wrap{display:flex; flex-direction:column;}
+.qbtn{appearance:none; font:inherit; font-size:13px; font-weight:600; letter-spacing:.04em;
+  color:#06101f; background:linear-gradient(180deg, #b7d2ff, #6ea4ff); border:0;
+  border-radius:9px; padding:11px 22px; cursor:pointer; margin-top:14px;}
+.qbtn:active{transform:scale(.97);}
+.qintro,.qdone{text-align:center; padding-top:7vh;}
+.qbig{font-family:var(--mono); font-size:58px; line-height:1.05; color:#d6e4ff;
+  text-shadow:0 0 26px rgba(77,141,255,.35);}
+.qsub{margin:6px 0 0; font-size:12.5px; color:var(--fg2);}
+.qmeta{margin:8px 0 0; font-family:var(--mono); font-size:9.5px; color:var(--muted); letter-spacing:.06em;}
+.qprog{display:flex; gap:5px; margin:2px 0 16px;}
+.qprog i{flex:1; height:3px; border-radius:2px; background:rgba(120,160,255,.16);}
+.qprog i.ok{background:var(--cyan); box-shadow:0 0 8px rgba(47,220,203,.4);}
+.qtext{font-size:15px; line-height:1.75; color:var(--fg); margin-bottom:16px;}
+.qopts{display:flex; flex-direction:column; gap:8px;}
+.qopt{appearance:none; font:inherit; font-size:13px; line-height:1.5; text-align:left;
+  color:var(--fg2); background:rgba(120,160,255,.06); border:1px solid var(--line);
+  border-radius:9px; padding:12px 13px; cursor:pointer; transition:border-color .2s, background .2s;}
+.qopt:active{background:rgba(120,160,255,.12);}
+.qopt.ok{border-color:rgba(47,220,203,.65); background:rgba(47,220,203,.13); color:#dcfffa;}
+.qopt.bad{border-color:rgba(255,107,138,.65); background:rgba(255,107,138,.12); color:#ffe0e7;}
+.qnote{margin-top:14px; padding-left:11px; border-left:2px solid rgba(120,160,255,.35);
+  font-size:11.5px; line-height:1.75; color:var(--muted);}
+.tchips{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 12px;}
+.tchips button{appearance:none; font:inherit; font-size:11.5px; color:var(--fg2);
+  background:rgba(120,160,255,.06); border:1px solid var(--line); border-radius:999px;
+  padding:6px 13px; cursor:pointer;}
+.tchips button[aria-pressed="true"]{color:#fff; border-color:rgba(77,141,255,.7);
+  background:rgba(77,141,255,.22);}
+.theme-intro{font-size:11px; line-height:1.6; color:var(--muted); margin-bottom:12px;}
+.theme-list{position:relative; padding-left:15px;}
+.theme-list::before{content:""; position:absolute; left:3px; top:6px; bottom:6px; width:1px;
+  background:linear-gradient(180deg, rgba(162,115,242,.55), rgba(47,220,203,.45), rgba(255,180,84,.5));}
+.trow{position:relative; padding:9px 0 11px; cursor:pointer;}
+.trow::before{content:""; position:absolute; left:-15px; top:15px; width:7px; height:7px;
+  border-radius:50%; background:var(--violet);
+  box-shadow:0 0 9px rgba(162,115,242,.65);}
+.trow .ty{font-family:var(--mono); font-size:9.5px; color:var(--blue); letter-spacing:.05em;}
+.trow b{display:block; font-size:13px; font-weight:500; color:var(--fg); margin:3px 0 4px; line-height:1.45;}
+.trow em{display:block; font-style:normal; font-size:11px; line-height:1.6; color:var(--muted);}
+.brow{display:flex; align-items:center; gap:8px; margin:12px 0 14px;}
+.brow .fsel{width:74px;}
+.brow span{font-size:11.5px; color:var(--muted);}
+.bhead{text-align:center; padding:4px 0 16px;}
+.bhead b{display:block; font-size:17px; letter-spacing:.05em; color:var(--fg);}
+.bhead em{display:block; margin-top:6px; font-style:normal; font-family:var(--mono);
+  font-size:9.5px; color:var(--muted); letter-spacing:.06em;}
+.bcard{margin-top:16px;}
+.bcard h4{font-family:var(--mono); font-size:9.5px; font-weight:400; letter-spacing:.16em;
+  color:var(--muted); margin:0 0 6px;}
+.brow2{padding:9px 0; border-top:1px solid rgba(120,160,255,.09);}
+.brow2:first-of-type{border-top:0;}
+.brow2 .by{font-family:var(--mono); font-size:9.5px; color:var(--blue); margin-right:7px;}
+.brow2 .bt{font-size:12px; line-height:1.6; color:var(--fg2);}
+
 </style>
 </head>
 <body>
@@ -839,15 +895,20 @@
           <em>筛选全站</em>
           <span class="hnum" id="cardQuery"></span>
         </button>
-        <button class="hcard" data-go="time">
-          <span class="hic">⌛</span><b>时间轴</b>
-          <em>从公元前三千年到今天</em>
+        <button class="hcard" data-go="quiz">
+          <span class="hic">✎</span><b>每日一题</b>
+          <em>5 题 · 连续打卡</em>
+          <span class="hnum" id="cardQuiz"></span>
+        </button>
+        <button class="hcard" data-go="theme">
+          <span class="hic">⛩</span><b>专题主线</b>
+          <em>文明 · 科技 · 战争 · 艺术</em>
           <span class="hnum"></span>
         </button>
-        <button class="hcard" data-go="map">
-          <span class="hic">◍</span><b>历史地图</b>
-          <em>年份推进，看世界亮起</em>
-          <span class="hnum"></span>
+        <button class="hcard" data-go="birth">
+          <span class="hic">✧</span><b>你出生那天</b>
+          <em>那天发生过什么</em>
+          <span class="hnum" id="cardBirth"></span>
         </button>
       </div>
     </section>
@@ -862,26 +923,6 @@
       <div class="hub-body"><div id="noticeList"></div></div>
     </section>
 
-    <section class="hub-view" id="view-time">
-      <div class="hub-hd"><button class="hback" data-back>←</button><b>时间轴</b></div>
-      <div class="hub-body">
-        <div class="tl-head"><b id="tlYear">公元前 3000 年</b><em id="tlCount"></em></div>
-        <div class="tl-chart" id="tlChart"></div>
-        <div class="tl-axis"><span>前 3000</span><span>前 1000</span><span>公元 1</span><span>1000</span><span>2026</span></div>
-        <div class="tl-list" id="tlList"></div>
-      </div>
-    </section>
-
-    <section class="hub-view" id="view-map">
-      <div class="hub-hd"><button class="hback" data-back>←</button><b>历史地图</b></div>
-      <div class="hub-body">
-        <div class="tl-head"><b id="hmYear">公元前 3000 年</b><em id="hmCount"></em></div>
-        <div class="hm-map" id="hmMap"></div>
-        <input id="hmSlider" class="hm-slider" type="range" min="-3000" max="2026" value="-3000" step="10">
-        <div class="hm-ctl"><button id="hmPlay">▶ 播放</button><span id="hmNote">青色 = 已发生事件较多的国家</span></div>
-        <div class="tl-list" id="hmList"></div>
-      </div>
-    </section>
     <section class="hub-view" id="view-query">
       <div class="hub-hd"><button class="hback" data-back>←</button><b>数据查询</b></div>
       <div class="hub-body">
@@ -912,6 +953,47 @@
         </div>
       </div>
     </section>
+
+    <section class="hub-view" id="view-quiz">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>每日一题</b><em id="quizStreak"></em></div>
+      <div class="hub-body">
+        <div id="quizIntro" class="qintro"></div>
+        <div id="quizBox" class="quiz-wrap" hidden>
+          <div class="qprog" id="quizProg"></div>
+          <div class="qtext" id="quizQ"></div>
+          <div class="qopts" id="quizOpts"></div>
+          <div class="qnote" id="quizNote" hidden></div>
+          <button class="qbtn" id="quizNext" hidden>下一题</button>
+        </div>
+        <div id="quizDone" class="qdone" hidden></div>
+      </div>
+    </section>
+
+    <section class="hub-view" id="view-theme">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>专题主线</b></div>
+      <div class="hub-body">
+        <div class="tchips" id="themeChips"></div>
+        <div class="theme-intro" id="themeIntro"></div>
+        <div class="theme-list" id="themeList"></div>
+      </div>
+    </section>
+
+    <section class="hub-view" id="view-birth">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>你出生那天</b></div>
+      <div class="hub-body">
+        <div class="brow">
+          <input id="bY" class="fsel fnum" type="number" placeholder="1998" inputmode="numeric">
+          <span>年</span>
+          <input id="bM" class="fsel fnum" type="number" placeholder="7" inputmode="numeric">
+          <span>月</span>
+          <input id="bD" class="fsel fnum" type="number" placeholder="12" inputmode="numeric">
+          <span>日</span>
+        </div>
+        <button class="qbtn" id="bGo">看看那天</button>
+        <div id="birthOut"></div>
+      </div>
+    </section>
+
 
   </div>
 
@@ -1557,8 +1639,9 @@ function showView(v){
   if (v === "fav") renderFavs();
   if (v === "notice") renderNotices();
   if (v === "query"){ showFilterStep(1); ensureIndex().then(renderFilterChips).catch(() => {}); }
-  if (v === "time") renderTimeline();
-  if (v === "map") renderMapTime();
+  if (v === "quiz") qzShow().catch(() => {});
+  if (v === "theme") thmShow().catch(() => {});
+  if (v === "birth") brtShow();
 }
 function openFilter(){ openHub("query"); }
 function closeFilter(){ showView("home"); }
@@ -1721,6 +1804,432 @@ async function load(){
   render();
   window.scrollTo(0,0);
 })();
+
+/* ===== v3：每日一题 / 专题主线 / 你出生那天 ===== */
+
+/* ---------- 每日一题 ---------- */
+const QZ_KEY = "h365_quiz_v1";
+function qzTodayKey(){
+  const d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function qzTodayMD(){
+  const d = new Date();
+  return pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function qzYesterdayKey(){
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function qzHash(s){
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function qzRand(seed){
+  let s = (seed || 1) >>> 0;
+  return function(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+function qzShuffle(a, rnd){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function qzMeta(){
+  try { return JSON.parse(localStorage.getItem(QZ_KEY) || "{}") || {}; } catch(e){ return {}; }
+}
+function qzSaveMeta(m){
+  try { localStorage.setItem(QZ_KEY, JSON.stringify(m)); } catch(e){}
+}
+
+let QZ = null, qzIdx = 0, qzScore = 0, qzLocked = false;
+
+async function qzBuild(){
+  const idx = await ensureIndex();
+  const md = qzTodayMD();
+  let pool = idx.filter(r => r && r[0] === md && r[2]);
+  if (pool.length < 6) pool = idx.filter(r => r && r[2]);
+  const rnd = qzRand(qzHash(md + "|" + qzTodayKey()));
+  const used = {};
+  const take = () => {
+    for (let i = 0; i < 80; i++){
+      const r = pool[Math.floor(rnd() * pool.length)];
+      if (!r) continue;
+      const k = r[2] + "|" + r[1];
+      if (!used[k]){ used[k] = 1; return r; }
+    }
+    return pool[Math.floor(rnd() * pool.length)];
+  };
+  const qs = [];
+  /* 年份题 ×2 */
+  for (let i = 0; i < 2; i++){
+    const r = take();
+    if (!r) break;
+    const opts = [r[1]];
+    let guard = 0;
+    while (opts.length < 4 && guard++ < 300){
+      const o = pool[Math.floor(rnd() * pool.length)];
+      if (o && Math.abs(o[1] - r[1]) > 1 && opts.indexOf(o[1]) < 0) opts.push(o[1]);
+    }
+    if (opts.length < 2) continue;
+    qs.push({
+      q: "「" + r[2] + "」发生在哪一年？",
+      opts: qzShuffle(opts.map(v => ({ v: String(v), t: fmtYearStr(v) })), rnd),
+      a: String(r[1]),
+      note: r[6] || r[2]
+    });
+  }
+  /* 大洲题 ×2 */
+  for (let i = 0; i < 2; i++){
+    const r = take();
+    if (!r || !r[4]) continue;
+    const set = [r[4]];
+    for (let k = 0; k < pool.length && set.length < 4; k++){
+      const rr = pool[Math.floor(rnd() * pool.length)];
+      if (rr && rr[4] && set.indexOf(rr[4]) < 0) set.push(rr[4]);
+    }
+    qs.push({
+      q: "「" + r[2] + "」发生在哪个大洲？",
+      opts: qzShuffle(set.map(v => ({ v: v, t: v })), rnd),
+      a: r[4],
+      note: r[6] || r[2]
+    });
+  }
+  /* 先来后到 ×1 */
+  const a = take(), b = take();
+  if (a && b && a[1] !== b[1] && a[2] !== b[2]){
+    const early = a[1] < b[1] ? a : b;
+    const late = a[1] < b[1] ? b : a;
+    qs.push({
+      q: "下面两件事，哪一件更早发生？",
+      opts: qzShuffle([
+        { v: early[2], t: early[2] },
+        { v: late[2], t: late[2] }
+      ], rnd),
+      a: early[2],
+      note: "「" + early[2] + "」" + fmtYearStr(early[1]) + "，早于「" + late[2] + "」" + fmtYearStr(late[1]) + "。"
+    });
+  }
+  return qs.slice(0, 5);
+}
+
+function qzSyncCard(){
+  const m = qzMeta();
+  const c = document.getElementById("cardQuiz");
+  if (c) c.textContent = m.streak ? m.streak + " 天" : "";
+  const s = document.getElementById("quizStreak");
+  if (s) s.textContent = m.streak ? "连续 " + m.streak + " 天" : "";
+}
+
+async function qzShow(){
+  qzSyncCard();
+  const intro = document.getElementById("quizIntro");
+  const box = document.getElementById("quizBox");
+  const done = document.getElementById("quizDone");
+  if (!QZ){
+    intro.hidden = false;
+    box.hidden = true;
+    done.hidden = true;
+    intro.innerHTML = '<div class="qbig">…</div><p class="qsub">出题中</p>';
+    try { QZ = await qzBuild(); } catch(e){ QZ = []; }
+    qzPaintIntro();
+    return;
+  }
+  qzPaintIntro();
+}
+
+function qzPaintIntro(){
+  const intro = document.getElementById("quizIntro");
+  const m = qzMeta();
+  const n = QZ ? QZ.length : 0;
+  if (!n){
+    intro.innerHTML = '<div class="qbig">!</div><p class="qsub">题目加载失败，检查网络后再试</p>';
+    return;
+  }
+  const todayDone = m.last === qzTodayKey();
+  intro.innerHTML =
+    '<div class="qbig">' + (m.streak || 0) + '</div>' +
+    '<p class="qsub">' + (m.streak ? "天连续作答" : "从今天开始") + '</p>' +
+    '<p class="qmeta">' + (todayDone ? "今天已答 " + (m.score || 0) + "/" + n + " 题" : "今天还没答") +
+    (m.best ? " · 最长 " + m.best + " 天" : "") + '</p>' +
+    '<button class="qbtn" id="quizStart">' + (todayDone ? "再来一次" : "开始今天的 " + n + " 题") + '</button>';
+  const b = document.getElementById("quizStart");
+  if (b) b.addEventListener("click", qzStart);
+  document.getElementById("quizBox").hidden = true;
+  document.getElementById("quizDone").hidden = true;
+}
+
+function qzStart(){
+  if (!QZ || !QZ.length) return;
+  qzIdx = 0; qzScore = 0;
+  document.getElementById("quizIntro").hidden = true;
+  document.getElementById("quizDone").hidden = true;
+  document.getElementById("quizBox").hidden = false;
+  qzPaintQ();
+}
+
+function qzPaintQ(){
+  const q = QZ[qzIdx];
+  qzLocked = false;
+  document.getElementById("quizProg").innerHTML =
+    QZ.map((_, i) => '<i class="' + (i < qzIdx ? "ok" : "") + '"></i>').join("");
+  document.getElementById("quizQ").textContent = q.q;
+  const box = document.getElementById("quizOpts");
+  box.innerHTML = "";
+  q.opts.forEach(o => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "qopt";
+    b.textContent = o.t;
+    b.addEventListener("click", () => qzAnswer(o.v));
+    box.appendChild(b);
+  });
+  const note = document.getElementById("quizNote");
+  note.hidden = true; note.textContent = "";
+  const next = document.getElementById("quizNext");
+  next.hidden = true;
+  next.textContent = qzIdx === QZ.length - 1 ? "看结果" : "下一题";
+  next.onclick = () => {
+    if (qzIdx < QZ.length - 1){ qzIdx++; qzPaintQ(); }
+    else qzFinish();
+  };
+}
+
+function qzAnswer(v){
+  if (qzLocked) return;
+  qzLocked = true;
+  const q = QZ[qzIdx];
+  const ok = String(v) === String(q.a);
+  if (ok) qzScore++;
+  const btns = document.querySelectorAll("#quizOpts .qopt");
+  q.opts.forEach((o, i) => {
+    if (String(o.v) === String(q.a)) btns[i].classList.add("ok");
+    else if (String(o.v) === String(v)) btns[i].classList.add("bad");
+  });
+  const note = document.getElementById("quizNote");
+  note.hidden = false;
+  note.textContent = (ok ? "答对。" : "答错。") + (q.note ? " " + q.note : "");
+  document.getElementById("quizNext").hidden = false;
+}
+
+function qzFinish(){
+  const m = qzMeta();
+  const today = qzTodayKey();
+  if (m.last !== today){
+    m.streak = (m.last === qzYesterdayKey()) ? (m.streak || 0) + 1 : 1;
+    m.last = today;
+  }
+  m.best = Math.max(m.best || 0, m.streak || 1);
+  m.score = qzScore;
+  qzSaveMeta(m);
+  qzSyncCard();
+  document.getElementById("quizBox").hidden = true;
+  const done = document.getElementById("quizDone");
+  done.hidden = false;
+  const n = QZ.length;
+  done.innerHTML =
+    '<div class="qbig">' + qzScore + "/" + n + '</div>' +
+    '<p class="qsub">答对了 ' + qzScore + ' 题</p>' +
+    '<p class="qmeta">连续作答 ' + (m.streak || 1) + ' 天' + (m.best ? " · 最长 " + m.best + " 天" : "") + '</p>' +
+    '<button class="qbtn" id="quizAgain">再来一次</button>' +
+    '<p class="qmeta">明天再来，题目会换</p>';
+  const b = document.getElementById("quizAgain");
+  if (b) b.addEventListener("click", qzStart);
+}
+
+/* ---------- 专题主线 ---------- */
+const THM = [
+  { id: "civ", name: "文明与帝国", desc: "王朝更替、帝国兴衰、城市与国家成形", kw: ["帝国", "王朝", "王国", "共和国", "城邦", "统一", "迁都", "建国", "加冕", "登基", "征服", "殖民", "建城", "王朝"] },
+  { id: "sci", name: "科技与发明", desc: "从印刷术到互联网，人类改造世界的手段", kw: ["发明", "蒸汽", "电灯", "电报", "电话", "铁路", "飞机", "计算机", "互联网", "印刷", "火药", "指南针", "望远镜", "疫苗", "青霉素", "航天", "卫星", "原子弹", "造纸", "无线电", "显微镜", "飞船", "汽车", "电报"] },
+  { id: "war", name: "战争与革命", desc: "改变格局的冲突、起义与独立", kw: ["战争", "战役", "革命", "起义", "独立", "围城", "停战", "政变", "宣战", "投降", "入侵", "占领", "条约"] },
+  { id: "art", name: "艺术与思想", desc: "宗教、哲学、文学与艺术的高光", kw: ["艺术", "绘画", "音乐", "哲学", "宗教", "文学", "诗歌", "小说", "建筑", "雕塑", "戏剧", "文艺复兴", "启蒙", "出版", "诗人", "作家", "电影"] }
+];
+let thmCur = "civ", thmCache = {};
+
+async function thmShow(){
+  const chips = document.getElementById("themeChips");
+  if (!chips.childElementCount){
+    THM.forEach(t => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t.name;
+      b.dataset.id = t.id;
+      b.setAttribute("aria-pressed", t.id === thmCur ? "true" : "false");
+      b.addEventListener("click", () => {
+        thmCur = t.id;
+        chips.querySelectorAll("button").forEach(x =>
+          x.setAttribute("aria-pressed", x.dataset.id === t.id ? "true" : "false"));
+        thmRender();
+      });
+      chips.appendChild(b);
+    });
+  }
+  thmRender();
+}
+
+async function thmRender(){
+  const idx = await ensureIndex();
+  const t = THM.find(x => x.id === thmCur) || THM[0];
+  let list = thmCache[thmCur];
+  if (!list){
+    const seen = {};
+    const buckets = [[], [], [], []];
+    idx.forEach(r => {
+      if (!r || !r[2] || seen[r[2]]) return;
+      if (!t.kw.some(k => r[2].indexOf(k) >= 0)) return;
+      seen[r[2]] = 1;
+      buckets[eraOf(r[1])].push(r);
+    });
+    const PER = 7;
+    list = [];
+    buckets.forEach(b => {
+      b.sort((x, y) => x[1] - y[1]);
+      if (b.length <= PER){ list = list.concat(b); return; }
+      const step = (b.length - 1) / (PER - 1);
+      for (let i = 0; i < PER; i++) list.push(b[Math.round(i * step)]);
+    });
+    list.sort((x, y) => x[1] - y[1]);
+    thmCache[thmCur] = list;
+  }
+  document.getElementById("themeIntro").textContent = t.desc + " · " + list.length + " 个节点";
+  const host = document.getElementById("themeList");
+  if (!list.length){
+    host.innerHTML = '<div class="legend">没有匹配的条目。</div>';
+    return;
+  }
+  host.innerHTML = list.map(r => {
+    const txt = String(r[6] || "");
+    return '<div class="trow" data-k="' + esc(r[0]) + '" data-t="' + esc(r[2]) + '">' +
+      '<span class="ty">' + fmtYear(r[1]) + ' · ' + esc(r[3] || "") + '</span>' +
+      '<b>' + esc(r[2]) + '</b>' +
+      '<em>' + esc(txt.slice(0, 52)) + (txt.length > 52 ? "…" : "") + '</em>' +
+      '</div>';
+  }).join("");
+  host.querySelectorAll(".trow").forEach(el =>
+    el.addEventListener("click", () => thmJump(el.dataset.k, el.dataset.t)));
+}
+
+async function thmJump(k, title){
+  closeHub();
+  await goTo(k);
+  setTimeout(() => {
+    const rows = Array.from(document.querySelectorAll("#rows .row"));
+    const hit = rows.find(r => {
+      const tt = r.querySelector(".tt");
+      return tt && tt.textContent.indexOf(title) >= 0;
+    });
+    if (hit){
+      hit.click();
+      hit.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, 520);
+}
+
+/* ---------- 你出生那天 ---------- */
+const BRT_KEY = "h365_birth_v1";
+function brtLoad(){
+  try { return JSON.parse(localStorage.getItem(BRT_KEY) || "null"); } catch(e){ return null; }
+}
+function brtSave(b){
+  try { localStorage.setItem(BRT_KEY, JSON.stringify(b)); } catch(e){}
+}
+function brtSyncCard(){
+  const b = brtLoad();
+  const c = document.getElementById("cardBirth");
+  if (c) c.textContent = b ? b.y : "";
+}
+function brtShow(){
+  const b = brtLoad();
+  if (b){
+    document.getElementById("bY").value = b.y;
+    document.getElementById("bM").value = b.m;
+    document.getElementById("bD").value = b.d;
+    brtRender(b);
+  }
+  const go = document.getElementById("bGo");
+  if (go && !go.dataset.on){
+    go.dataset.on = "1";
+    go.addEventListener("click", brtSubmit);
+  }
+}
+
+function brtSubmit(){
+  const y = +document.getElementById("bY").value;
+  const m = +document.getElementById("bM").value;
+  const d = +document.getElementById("bD").value;
+  const now = new Date();
+  const bad = msg => {
+    const out = document.getElementById("birthOut");
+    out.innerHTML = '<div class="legend">' + msg + '</div>';
+  };
+  if (!y || !m || !d) return bad("把年月日都填上。");
+  if (y < 1900 || y > now.getFullYear()) return bad("年份填 1900 到今年之间。");
+  if (m < 1 || m > 12) return bad("月份不对。");
+  if (d < 1 || d > 31) return bad("日期不对。");
+  const dt = new Date(y, m - 1, d);
+  if (dt.getMonth() !== m - 1 || dt.getDate() !== d) return bad("没有这一天，检查一下。");
+  const b = { y: y, m: m, d: d };
+  brtSave(b);
+  brtSyncCard();
+  brtRender(b);
+}
+
+async function brtRender(b){
+  const out = document.getElementById("birthOut");
+  out.innerHTML = '<div class="legend">读取中…</div>';
+  const md = pad(b.m) + "-" + pad(b.d);
+  let day = [];
+  try { day = await dayData(md); } catch(e){ day = []; }
+  const idx = await ensureIndex();
+
+  const before = day.filter(e => e.y < b.y).sort((x, y) => y.y - x.y).slice(0, 4);
+  let yearRows = idx.filter(r => r[1] === b.y).slice(0, 5);
+  if (!yearRows.length){
+    for (let gap = 1; gap <= 3 && !yearRows.length; gap++){
+      yearRows = idx.filter(r => Math.abs(r[1] - b.y) === gap).slice(0, 3);
+    }
+  }
+  const born = new Date(b.y, b.m - 1, b.d).getTime();
+  const days = Math.max(0, Math.floor((Date.now() - born) / 86400000));
+  const wd = "日一二三四五六".charAt(new Date(b.y, b.m - 1, b.d).getDay());
+
+  const row = (y, t, k) =>
+    '<div class="brow2" data-k="' + (k || "") + '"' + (k ? ' role="button"' : '') + '>' +
+    '<span class="by">' + (y == null ? "" : fmtYear(y)) + '</span>' +
+    '<span class="bt">' + esc(t) + '</span></div>';
+
+  out.innerHTML =
+    '<div class="bhead"><b>' + b.y + " 年 " + b.m + " 月 " + b.d + " 日</b>" +
+    '<em>星期' + wd + ' · 已经 ' + days.toLocaleString("zh-CN") + ' 天</em></div>' +
+    '<div class="bcard"><h4>在你出生之前，这一天发生过</h4>' +
+    (before.length
+      ? before.map(e => row(e.y, e.t, md)).join("")
+      : '<div class="legend">这一天没有更早的记载。</div>') +
+    '</div>' +
+    '<div class="bcard"><h4>你出生的那一年</h4>' +
+    (yearRows.length
+      ? yearRows.map(r => row(r[1], r[2], r[0])).join("")
+      : '<div class="legend">这一年暂时没有收录。</div>') +
+    '</div>' +
+    '<p class="qmeta">点任意一条可以跳到当天的详情。</p>';
+
+  out.querySelectorAll(".brow2[data-k]").forEach(el => {
+    el.addEventListener("click", () => {
+      if (!el.dataset.k) return;
+      closeHub();
+      goTo(el.dataset.k);
+    });
+  });
+}
+
+(function initV3(){
+  try { qzSyncCard(); } catch(e){}
+  try { brtSyncCard(); } catch(e){}
+})();
+
 </script>
 
 <script>
