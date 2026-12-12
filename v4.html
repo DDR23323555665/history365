@@ -2585,14 +2585,30 @@ function glbBind(){
     const r = cv.getBoundingClientRect();
     return [ev.clientX - r.left, ev.clientY - r.top];
   };
+  GLB.ptr = new Map();
   cv.addEventListener("pointerdown", ev => {
     glbStop();
     const [x, y] = pos(ev);
+    GLB.ptr.set(ev.pointerId, { x: x, y: y });
+    if (GLB.ptr.size >= 2){
+      const a = [...GLB.ptr.values()];
+      GLB.pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, z: GLB.zoom };
+      GLB.down = null;
+      return;
+    }
     GLB.down = { x: x, y: y, lon: GLB.rot[0], lat: GLB.rot[1] };
     GLB.moved = 0;
     try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
   });
   cv.addEventListener("pointermove", ev => {
+    if (GLB.ptr && GLB.ptr.has(ev.pointerId)) GLB.ptr.set(ev.pointerId, { x: pos(ev)[0], y: pos(ev)[1] });
+    if (GLB.pinch && GLB.ptr && GLB.ptr.size >= 2){
+      const a = [...GLB.ptr.values()];
+      const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
+      GLB.zoom = Math.max(.8, Math.min(2.2, GLB.pinch.z * (d / GLB.pinch.d)));
+      glbDraw();
+      return;
+    }
     if (!GLB.down) return;
     const [x, y] = pos(ev);
     const dx = x - GLB.down.x, dy = y - GLB.down.y;
@@ -2603,6 +2619,8 @@ function glbBind(){
     glbDraw();
   });
   cv.addEventListener("pointerup", ev => {
+    if (GLB.ptr) GLB.ptr.delete(ev.pointerId);
+    if (GLB.pinch && (!GLB.ptr || GLB.ptr.size < 2)) GLB.pinch = null;
     if (!GLB.down) return;
     const [x, y] = pos(ev);
     const moved = GLB.moved;
@@ -2615,7 +2633,7 @@ function glbBind(){
       if (!GLB.raf) GLB.raf = requestAnimationFrame(glbInertia);
     }
   });
-  cv.addEventListener("pointercancel", () => { GLB.down = null; });
+  cv.addEventListener("pointercancel", ev => { GLB.down = null; if (GLB.ptr) GLB.ptr.delete(ev.pointerId); GLB.pinch = null; });
   cv.addEventListener("wheel", ev => {
     ev.preventDefault();
     GLB.zoom = Math.max(.8, Math.min(2.2, GLB.zoom - ev.deltaY * .001));
