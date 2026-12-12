@@ -617,6 +617,11 @@
 
   /* 首页地球 */
   #globeMap{width:100%; height:auto; aspect-ratio:1/1; display:block; touch-action:none; cursor:grab;}
+  .mapfold{margin-left:auto; appearance:none; font:inherit; font-size:10px; letter-spacing:.04em;
+    color:var(--fg2); background:rgba(120,160,255,.07); border:1px solid var(--line);
+    border-radius:5px; padding:3px 10px; cursor:pointer;}
+  .mapbox.folded{display:none;}
+  .mapbox.folded + .mapfoot{margin-top:2px;}
   #globeMap:active{cursor:grabbing;}
 
 </style>
@@ -678,7 +683,7 @@
   </nav>
 
   <section class="panel">
-    <div class="ph"><span class="idx">01</span><b>世界地图</b><span class="hint">点国家看细节</span></div>
+    <div class="ph"><span class="idx">01</span><b>世界地图</b><span class="hint">点国家看细节</span><button class="mapfold" id="mapFold" aria-expanded="true">收起</button></div>
     <div class="tabs" id="tabs" role="group" aria-label="选择大洲">
       <button data-v="全球" aria-pressed="true">全球</button>
       <button data-v="亚洲" aria-pressed="false">亚洲<span class="n" data-n="亚洲"></span></button>
@@ -2664,6 +2669,27 @@ async function mapGlobeBoot(){
 }
 setTimeout(mapGlobeBoot, 300);
 window.addEventListener("resize", () => { if (document.getElementById("globeMap")){ mapGlobeResize(); mapGlobeDraw(); } });
+
+
+/* 地球折叠 */
+(function(){
+  var btn = document.getElementById("mapFold");
+  var box = document.querySelector(".mapbox");
+  if (!btn || !box) return;
+  function apply(folded){
+    box.classList.toggle("folded", folded);
+    btn.textContent = folded ? "展开" : "收起";
+    btn.setAttribute("aria-expanded", String(!folded));
+    try { localStorage.setItem("h365_mapfold", folded ? "1" : "0"); } catch (e) {}
+    if (!folded){
+      try { mapGlobeResize(); mapGlobeDraw(); } catch (e) {}
+    }
+  }
+  btn.addEventListener("click", function(){ apply(!box.classList.contains("folded")); });
+  var v = false;
+  try { v = localStorage.getItem("h365_mapfold") === "1"; } catch (e) {}
+  if (v) apply(true);
+})();
 
 </script>
 
