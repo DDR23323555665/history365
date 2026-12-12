@@ -333,6 +333,37 @@
   .dupline{display:block; margin-top:10px; width:100%; appearance:none; font:inherit; font-size:11.5px;
     color:var(--blue); background:rgba(77,141,255,.06); border:1px dashed rgba(77,141,255,.35);
     border-radius:4px; padding:8px; cursor:pointer;}
+  /* 事件关联 */
+  .era-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+  .era-chips button{appearance:none; font:inherit; font-size:11.5px; color:var(--fg2);
+    background:rgba(120,160,255,.06); border:1px solid var(--line); border-radius:3px;
+    padding:6px 10px; cursor:pointer;}
+  .era-chips button[aria-pressed="true"]{color:#fff; background:rgba(77,141,255,.25);
+    border-color:rgba(77,141,255,.8);}
+  .graph{position:relative; width:100%; height:50vh; min-height:300px; margin:2px 0 8px;
+    border:1px solid rgba(120,160,255,.10); border-radius:10px;
+    background:rgba(10,16,28,.4); overflow:hidden;}
+  .graph svg.gedges{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+  .gnode{position:absolute; transform:translate(-50%,-50%); width:86px; padding:5px 3px;
+    appearance:none; text-align:center; color:var(--fg2); cursor:pointer;
+    background:linear-gradient(160deg, rgba(24,34,56,.96), rgba(9,13,22,.98));
+    border:1px solid rgba(150,175,220,.22); border-radius:8px;
+    transition:transform .22s, border-color .22s, box-shadow .22s, opacity .22s;}
+  .gnode b{display:block; font-size:10.5px; line-height:1.25; font-weight:500; color:var(--fg);}
+  .gnode em{display:block; font-style:normal; font-family:var(--mono); font-size:8px; color:var(--muted); margin-top:2px;}
+  .gnode.sel{border-color:rgba(255,180,84,.85); box-shadow:0 0 16px rgba(255,180,84,.35);
+    transform:translate(-50%,-50%) scale(1.07);}
+  .gnode.dim{opacity:.3;}
+  .legend{display:flex; flex-wrap:wrap; gap:10px; margin:2px 0 8px;
+    font-family:var(--mono); font-size:8.5px; color:var(--muted);}
+  .legend i{display:inline-block; width:14px; height:2px; margin-right:4px; vertical-align:middle;}
+  .lkrow{display:flex; gap:7px; align-items:baseline; padding:7px 0;
+    border-top:1px solid rgba(120,160,255,.08); font-size:11.5px; color:var(--fg2); line-height:1.55;}
+  .lkrow .lk{flex:none; font-family:var(--mono); font-size:9px; padding:1px 5px; border-radius:3px;
+    border:1px solid currentColor;}
+  .lkrow .ln{color:var(--muted); font-size:10.5px; display:block; margin-top:1px;}
+  .hub-cards{grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(2,1fr);}
+  .hcard:nth-child(n){grid-column:auto; grid-row:auto;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -771,6 +802,11 @@
           <em>筛选全站</em>
           <span class="hnum" id="cardQuery"></span>
         </button>
+        <button class="hcard" data-go="links">
+          <span class="hic">⇄</span><b>关联</b>
+          <em>大事件之间的联系</em>
+          <span class="hnum" id="cardLinks"></span>
+        </button>
       </div>
     </section>
 
@@ -812,6 +848,15 @@
           <div class="fhead"><button id="filterBack" aria-label="返回">←</button><b id="fTitle">筛选结果</b><span id="fCount"></span></div>
           <div class="flist" id="fList"></div>
         </div>
+      </div>
+    </section>
+    <section class="hub-view" id="view-links">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>事件关联</b></div>
+      <div class="hub-body">
+        <div class="era-chips" id="eraChips"></div>
+        <div class="legend" id="linkLegend"></div>
+        <div class="graph" id="linkGraph"></div>
+        <div id="linkInfo"><div class="legend">点一个事件，看它和谁相连。</div></div>
       </div>
     </section>
   </div>
@@ -1306,6 +1351,102 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && l && !l.hidden) closeLineage();
 });
 
+/* 事件关联 */
+let LINKS = null, linkEra = "early", linkSel = null;
+const LINK_COLORS = {"促进":"#2fdccb","激发":"#ffb454","催化":"#a273f2","传播":"#4d8dff","奠基":"#8fb0e8","冲击":"#ff6b8a","阻碍":"#ff6b8a"};
+async function ensureLinks(){
+  if (LINKS) return LINKS;
+  LINKS = await (await fetch("data/links.json", { cache: "no-cache" })).json();
+  const c = document.getElementById("cardLinks");
+  if (c) c.textContent = String(LINKS.nodes.length);
+  return LINKS;
+}
+async function renderLinks(){
+  const d = await ensureLinks();
+  const chips = document.getElementById("eraChips");
+  if (!chips) return;
+  chips.innerHTML = "";
+  d.eras.forEach(er => {
+    const b = document.createElement("button");
+    b.textContent = er.name;
+    b.title = er.range || "";
+    b.setAttribute("aria-pressed", String(er.id === linkEra));
+    b.addEventListener("click", () => { linkEra = er.id; linkSel = null; renderLinks(); });
+    chips.appendChild(b);
+  });
+  const legend = document.getElementById("linkLegend");
+  legend.innerHTML = ["促进","激发","催化","传播","奠基","冲击"].map(k =>
+    '<span><i style="background:' + LINK_COLORS[k] + '"></i>' + k + '</span>').join("");
+  const nodes = d.nodes.filter(n => n.era === linkEra);
+  const ids = new Set(nodes.map(n => n.id));
+  const edges = d.edges.filter(e => ids.has(e.a) && ids.has(e.b));
+  const g = document.getElementById("linkGraph");
+  g.innerHTML = '<svg class="gedges"></svg>' + nodes.map(n =>
+    '<button class="gnode" data-id="' + n.id + '" style="left:' + n.x + '%; top:' + n.z + '%">' +
+      '<b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>').join("");
+  g.querySelectorAll(".gnode").forEach(b => {
+    b.addEventListener("click", () => selectLink(b.dataset.id, nodes, edges));
+  });
+  requestAnimationFrame(() => drawLinkEdges(g, edges, nodes));
+}
+function drawLinkEdges(g, edges, nodes){
+  const svg = g.querySelector(".gedges"); if (!svg) return;
+  const box = g.getBoundingClientRect();
+  if (!box.width) return;
+  svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
+  const pos = {};
+  g.querySelectorAll(".gnode").forEach(el => {
+    const r = el.getBoundingClientRect();
+    pos[el.dataset.id] = { x: r.left - box.left + r.width/2, y: r.top - box.top + r.height/2 };
+  });
+  let html = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
+  edges.forEach(e => {
+    const A = pos[e.a], B = pos[e.b]; if (!A || !B) return;
+    const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
+    const trim = 40;
+    const x1 = A.x + dx/len*trim, y1 = A.y + dy/len*trim;
+    const x2 = B.x - dx/len*(trim-8), y2 = B.y - dy/len*(trim-8);
+    const mx = (x1 + x2)/2 - dy/len*16, my = (y1 + y2)/2 + dx/len*16;
+    const col = LINK_COLORS[e.k] || "#8fa7d8";
+    html += '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) +
+      ' ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="' + col +
+      '" stroke-width="1.1" opacity=".5" marker-end="url(#arw)"/>';
+    html += '<text x="' + mx.toFixed(1) + '" y="' + (my - 3).toFixed(1) + '" fill="' + col +
+      '" font-size="8" text-anchor="middle" style="paint-order:stroke;stroke:#05070d;stroke-width:3">' + e.k + '</text>';
+  });
+  svg.innerHTML = html;
+}
+function selectLink(id, nodes, edges){
+  const g = document.getElementById("linkGraph");
+  linkSel = linkSel === id ? null : id;
+  g.querySelectorAll(".gnode").forEach(b => {
+    const sel = b.dataset.id === linkSel;
+    b.classList.toggle("sel", sel);
+    b.classList.toggle("dim", !!linkSel && !sel);
+  });
+  const info = document.getElementById("linkInfo");
+  if (!linkSel){ info.innerHTML = '<div class="legend">点一个事件，看它和谁相连。</div>'; return; }
+  const node = nodes.find(n => n.id === linkSel);
+  const rel = edges.filter(e => e.a === linkSel || e.b === linkSel);
+  info.innerHTML = '<div class="legend">' + esc(node.t) + ' · ' + rel.length + ' 条联系</div>' +
+    rel.map(e => {
+      const out = e.a === linkSel;
+      const other = out ? nodes.find(n => n.id === e.b) : nodes.find(n => n.id === e.a);
+      return '<div class="lkrow"><span class="lk" style="color:' + (LINK_COLORS[e.k] || "#8fa7d8") + '">' +
+        (out ? "→ " : "← ") + e.k + '</span><span>' + (out ? "" : "来自 ") + esc(other ? other.t : e.b) +
+        '<span class="ln">' + esc(e.n) + '</span></span></div>';
+    }).join("");
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && hubView === "links" && linkSel){
+    linkSel = null;
+    const g = document.getElementById("linkGraph");
+    if (g) g.querySelectorAll(".gnode").forEach(b => b.classList.remove("sel", "dim"));
+    const info = document.getElementById("linkInfo");
+    if (info) info.innerHTML = '<div class="legend">点一个事件，看它和谁相连。</div>';
+  }
+});
+
 /* 功能中心 */
 const hub = document.getElementById("hub");
 let hubView = "home", notices = null;
@@ -1341,6 +1482,7 @@ function showView(v){
   if (v === "fav") renderFavs();
   if (v === "notice") renderNotices();
   if (v === "query"){ showFilterStep(1); ensureIndex().then(renderFilterChips).catch(() => {}); }
+  if (v === "links") renderLinks();
 }
 function openFilter(){ openHub("query"); }
 function closeFilter(){ showView("home"); }
