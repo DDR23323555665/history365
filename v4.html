@@ -374,19 +374,24 @@
     aspect-ratio:auto !important; transform:none !important; top:auto !important;
     left:auto !important; right:auto !important; bottom:auto !important;
     padding:14px 12px !important; border-radius:8px !important; overflow:hidden;}
-  .graph-wrap{position:relative; height:54vh; min-height:360px; overflow:hidden; opacity:1;
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-bottom:10px;}
+  .seg button{appearance:none; border:0; background:rgba(120,160,255,.05); color:var(--fg2);
+    font:inherit; font-size:11px; padding:6px 16px; cursor:pointer;}
+  .seg button[aria-pressed="true"]{background:rgba(77,141,255,.28); color:#fff;}
+  .graph-wrap{position:relative; height:52vh; min-height:340px; overflow:hidden; opacity:1;
     transition:opacity .16s ease; border:1px solid rgba(120,160,255,.12); border-radius:10px;
     background:radial-gradient(120% 90% at 50% 0%, rgba(18,28,48,.45), rgba(6,9,16,.55));}
   .graph-wrap svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
   .graph-wrap .gnode{position:absolute; transform:translate(-50%,-50%); width:96px; padding:5px 3px;
     appearance:none; text-align:center; color:var(--fg2); cursor:pointer;
     background:linear-gradient(160deg, rgba(24,34,56,.97), rgba(9,13,22,.99));
-    border:1px solid rgba(150,175,220,.22); border-radius:8px;
+    border:1px solid rgba(150,175,220,.22); border-radius:7px;
     transition:border-color .2s, box-shadow .2s;}
-  .graph-wrap .gnode b{display:block; font-size:9.5px; line-height:1.25; font-weight:500; color:var(--fg);}
+  .graph-wrap .gnode b{display:block; font-size:9px; line-height:1.25; font-weight:500; color:var(--fg);}
   .graph-wrap .gnode em{display:block; font-style:normal; font-family:var(--mono); font-size:7.5px;
     color:var(--muted); margin-top:2px;}
-  .graph-wrap .gnode.center{width:140px; padding:8px 6px; border-color:rgba(255,180,84,.75);
+  .graph-wrap .gnode.wide{width:112px;}
+  .graph-wrap .gnode.center{width:150px; padding:8px 6px; border-color:rgba(255,180,84,.75);
     box-shadow:0 0 0 1px rgba(255,180,84,.35), 0 0 22px rgba(255,180,84,.22);}
   .graph-wrap .gnode.center b{font-size:12px;}
   .egolab{position:absolute; transform:translate(-50%,-50%); font-family:var(--mono); font-size:8px;
@@ -884,8 +889,12 @@
       <div class="hub-hd"><button class="hback" data-back>←</button><b>文明关联</b></div>
       <div class="hub-body">
         <div class="era-chips" id="eraChips"></div>
+        <div class="seg" id="linkMode">
+          <button data-m="all" aria-pressed="true">全视</button>
+          <button data-m="detail" aria-pressed="false">详细</button>
+        </div>
         <div class="graph-wrap" id="linkStage"></div>
-        <div id="linkInfo"><div class="legend">点周围的事件，可以把它换到中心。</div></div>
+        <div id="linkInfo"><div class="legend">点方块看它的关系。</div></div>
       </div>
     </section>
   </div>
@@ -1380,8 +1389,8 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && l && !l.hidden) closeLineage();
 });
 
-/* 文明关联：单事件关系网 */
-let LINKS = null, linkSel = null, linkEra = "e";
+/* 文明关联：全视 / 详细 */
+let LINKS = null, linkSel = null, linkEra = "e", linkMode = "all";
 const LINK_COLORS = {"促进":"#2fdccb","激发":"#ffb454","催化":"#a273f2","传播":"#4d8dff","奠基":"#8fb0e8","冲击":"#ff6b8a","阻碍":"#ff6b8a"};
 async function ensureLinks(){
   if (LINKS) return LINKS;
@@ -1403,75 +1412,86 @@ async function renderLinks(){
       linkEra = er.id;
       const first = d.nodes.find(n => n.era === linkEra);
       linkSel = first ? first.id : null;
-      drawEgo(d);
+      renderLinks();
     });
     chips.appendChild(b);
   });
+  document.querySelectorAll("#linkMode button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.m === linkMode));
+    b.onclick = () => { linkMode = b.dataset.m; renderLinks(); };
+  });
   const ns = d.nodes.filter(n => n.era === linkEra);
   if (!ns.some(n => n.id === linkSel)) linkSel = ns.length ? ns[0].id : null;
-  drawEgo(d);
+  if (linkMode === "all") drawAll(d, ns); else drawDetail(d, ns);
 }
-function drawEgo(d){
+function drawAll(d, ns){
   const stage = document.getElementById("linkStage");
-  if (!stage) return;
-  const center = d.nodes.find(n => n.id === linkSel);
-  if (!center){ stage.innerHTML = ""; return; }
-  const rel = d.edges.filter(e => e.a === center.id || e.b === center.id);
-  const seen = new Set(), sats = [];
-  rel.forEach(e => {
-    const o = e.a === center.id ? e.b : e.a;
-    if (!seen.has(o)){ seen.add(o); const n = d.nodes.find(x => x.id === o); if (n) sats.push(n); }
-  });
-  const shown = sats.slice(0, 7);
-  const W = stage.clientWidth, H = stage.clientHeight;
-  const cx = W / 2, cy = H / 2;
-  const R = Math.max(90, Math.min(W / 2, H / 2) - 52);
+  const box = stage.getBoundingClientRect();
+  const W = box.width, H = box.height;
+  const ids = new Set(ns.map(n => n.id));
+  const es = d.edges.filter(e => ids.has(e.a) && ids.has(e.b));
   const pos = {};
-  shown.forEach((n, i) => {
-    const ang = -Math.PI / 2 + i * (2 * Math.PI / Math.max(shown.length, 1));
-    pos[n.id] = { x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R, ang: ang };
+  ns.forEach(n => pos[n.id] = { x: n.nx / 100 * W, y: n.ny / 100 * H });
+  let svg = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
+  es.forEach(e => {
+    const A = pos[e.a], B = pos[e.b]; if (!A || !B) return;
+    const col = LINK_COLORS[e.k] || "#8fa7d8";
+    svg += '<path data-a="' + e.a + '" data-b="' + e.b + '" d="M' + A.x + ',' + A.y + ' Q' + ((A.x+B.x)/2) + ',' + ((A.y+B.y)/2 + 10) + ' ' + B.x + ',' + B.y +
+      '" fill="none" stroke="' + col + '" stroke-width="1.1" opacity=".4" marker-end="url(#arw)"/>';
   });
-  let svg = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(170,195,240,.9)"/></marker></defs>';
+  let cards = ns.map(n => '<button class="gnode' + (n.id === linkSel ? " center" : "") + '" data-id="' + n.id +
+    '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>').join("");
+  stage.innerHTML = '<svg>' + svg + '</svg>' + cards;
+  stage.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
+    ev.stopPropagation();
+    linkSel = b.dataset.id; linkMode = "detail"; renderLinks();
+  }));
+  const info = document.getElementById("linkInfo");
+  info.innerHTML = '<div class="legend">全视 · ' + ns.length + ' 个事件 · 点方块进入详细</div>';
+}
+function drawDetail(d, ns){
+  const stage = document.getElementById("linkStage");
+  const box = stage.getBoundingClientRect();
+  const W = box.width, H = box.height;
+  const center = d.nodes.find(n => n.id === linkSel) || ns[0];
+  if (!center) return;
+  const rel = d.edges.filter(e => e.a === center.id || e.b === center.id);
+  const inc = rel.filter(e => e.b === center.id).slice(0, 3);
+  const out = rel.filter(e => e.a === center.id).slice(0, 3);
+  const cx = W / 2, cy = H * 0.5;
+  const pos = { [center.id]: { x: cx, y: cy } };
+  const place = (arr, y) => arr.forEach((e, i) => {
+    const id = e.a === center.id ? e.b : e.a;
+    pos[id] = { x: (i + 0.5) * (W / arr.length), y: y };
+  });
+  place(inc, H * 0.16);
+  place(out, H * 0.84);
+  let svg = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
   let labels = "";
   rel.forEach(e => {
-    const out = e.a === center.id;
-    const other = out ? e.b : e.a;
-    const p = pos[other]; if (!p) return;
-    const x1 = cx + (out ? 0 : 0), y1 = cy;
-    const px1 = out ? cx : p.x, py1 = out ? cy : p.y;
-    const px2 = out ? p.x : cx, py2 = out ? p.y : cy;
-    const mx = px1 + (px2 - px1) * 0.68, my = py1 + (py2 - py1) * 0.68;
-    const dx = px2 - px1, dy = py2 - py1, len = Math.hypot(dx, dy) || 1;
-    const lx = mx - dy / len * 9, ly = my + dx / len * 9;
+    const isIn = e.b === center.id;
+    const A = pos[isIn ? e.a : center.id], B = pos[isIn ? center.id : e.b];
+    if (!A || !B) return;
     const col = LINK_COLORS[e.k] || "#8fa7d8";
-    svg += '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) +
-      '" stroke="' + col + '" stroke-width="1.3" opacity=".55" marker-end="url(#arw)"/>';
-    labels += '<span class="egolab" style="left:' + lx.toFixed(1) + 'px; top:' + ly.toFixed(1) + 'px; color:' + col + '">' + e.k + '</span>';
+    svg += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" stroke="' + col + '" stroke-width="1.3" opacity=".6" marker-end="url(#arw)"/>';
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    labels += '<span class="egolab" style="left:' + mx + 'px; top:' + my + 'px; color:' + col + '">' + e.k + '</span>';
   });
-  let cards = '<button class="gnode center" data-id="' + center.id + '" style="left:' + cx + 'px; top:' + cy + 'px">' +
-    '<b>' + esc(center.t) + '</b><em>' + fmtYear(center.y) + '</em></button>';
-  shown.forEach(n => {
-    cards += '<button class="gnode" data-id="' + n.id + '" style="left:' + pos[n.id].x.toFixed(1) + 'px; top:' + pos[n.id].y.toFixed(1) + 'px">' +
-      '<b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>';
-  });
+  let cards = '<button class="gnode center" data-id="' + center.id + '" style="left:' + cx + 'px; top:' + cy + 'px"><b>' + esc(center.t) + '</b><em>' + fmtYear(center.y) + '</em></button>';
+  inc.forEach(e => { const n = d.nodes.find(x => x.id === e.a); if (n) cards += '<button class="gnode wide" data-id="' + n.id + '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>'; });
+  out.forEach(e => { const n = d.nodes.find(x => x.id === e.b); if (n) cards += '<button class="gnode wide" data-id="' + n.id + '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>'; });
   stage.innerHTML = '<svg>' + svg + '</svg>' + labels + cards;
-  stage.querySelectorAll(".gnode").forEach(b => {
-    b.addEventListener("click", ev => {
-      ev.stopPropagation();
-      if (b.dataset.id === center.id) return;
-      linkSel = b.dataset.id;
-      stage.style.opacity = "0";
-      setTimeout(() => { drawEgo(LINKS); stage.style.opacity = "1"; }, 150);
-    });
-  });
+  stage.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
+    ev.stopPropagation();
+    if (b.dataset.id !== center.id){ linkSel = b.dataset.id; renderLinks(); }
+  }));
   const info = document.getElementById("linkInfo");
-  info.innerHTML = '<div class="legend">' + esc(center.t) + ' · ' + rel.length + ' 条联系（' + (sats.length > shown.length ? "显示 " + shown.length + "/" + sats.length : sats.length) + '）</div>' +
+  info.innerHTML = '<div class="legend">' + esc(center.t) + ' · ' + rel.length + ' 条联系</div>' +
     rel.map(e => {
-      const out = e.a === center.id;
-      const other = out ? e.b : e.a;
+      const isOut = e.a === center.id;
+      const other = isOut ? e.b : e.a;
       return '<div class="lkrow"><span class="lk" style="color:' + (LINK_COLORS[e.k] || "#8fa7d8") + '">' +
-        (out ? "→ " : "← ") + e.k + '</span><span>' + (out ? "" : "来自 ") +
-        esc((d.nodes.find(n => n.id === other) || {}).t || other) +
+        (isOut ? "→ " : "← ") + e.k + '</span><span>' + esc((d.nodes.find(n => n.id === other) || {}).t || other) +
         '<span class="ln">' + esc(e.n) + '</span></span></div>';
     }).join("");
 }
