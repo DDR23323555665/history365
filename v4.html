@@ -378,27 +378,30 @@
   .seg button{appearance:none; border:0; background:rgba(120,160,255,.05); color:var(--fg2);
     font:inherit; font-size:11px; padding:6px 16px; cursor:pointer;}
   .seg button[aria-pressed="true"]{background:rgba(77,141,255,.28); color:#fff;}
-  .graph-wrap{position:relative; height:52vh; min-height:340px; overflow:hidden; opacity:1;
-    transition:opacity .16s ease; border:1px solid rgba(120,160,255,.12); border-radius:10px;
+  .graph-wrap{position:relative; height:54vh; min-height:340px; overflow-y:auto; overflow-x:hidden;
+    border:1px solid rgba(120,160,255,.12); border-radius:10px; -webkit-overflow-scrolling:touch;
     background:radial-gradient(120% 90% at 50% 0%, rgba(18,28,48,.45), rgba(6,9,16,.55));}
-  .graph-wrap svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
-  .graph-wrap .gnode{position:absolute; transform:translate(-50%,-50%); width:96px; padding:5px 3px;
-    appearance:none; text-align:center; color:var(--fg2); cursor:pointer;
+  .gcanvas{position:relative; width:100%;}
+  .gcanvas svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+  .gnode{position:absolute; transform:translate(-50%,-50%); width:84px; height:46px; box-sizing:border-box;
+    padding:3px 4px; appearance:none; text-align:center; cursor:pointer;
+    display:flex; flex-direction:column; justify-content:center;
     background:linear-gradient(160deg, rgba(24,34,56,.97), rgba(9,13,22,.99));
     border:1px solid rgba(150,175,220,.22); border-radius:7px;
     transition:border-color .2s, box-shadow .2s;}
-  .graph-wrap .gnode b{display:block; font-size:9px; line-height:1.25; font-weight:500; color:var(--fg);}
-  .graph-wrap .gnode em{display:block; font-style:normal; font-family:var(--mono); font-size:7.5px;
+  .gnode b{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    font-size:8.5px; line-height:1.15; font-weight:500; color:var(--fg);}
+  .gnode em{display:block; font-style:normal; font-family:var(--mono); font-size:7px;
     color:var(--muted); margin-top:2px;}
-  .graph-wrap .gnode.wide{width:112px;}
-  .graph-wrap .gnode.center{width:150px; padding:8px 6px; border-color:rgba(255,180,84,.75);
-    box-shadow:0 0 0 1px rgba(255,180,84,.35), 0 0 22px rgba(255,180,84,.22);}
-  .graph-wrap .gnode.center b{font-size:12px;}
+  .gnode.center{border-color:rgba(255,180,84,.85);
+    box-shadow:0 0 0 1px rgba(255,180,84,.35), 0 0 16px rgba(255,180,84,.28);}
   .egolab{position:absolute; transform:translate(-50%,-50%); font-family:var(--mono); font-size:8px;
     padding:1px 5px; border-radius:3px; background:rgba(5,7,13,.92);
     border:1px solid currentColor; white-space:nowrap;}
-  .graph-hint{position:absolute; left:10px; bottom:8px; font-family:var(--mono);
-    font-size:8.5px; letter-spacing:.12em; color:rgba(150,170,200,.5); pointer-events:none;}
+  .kids{display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px;}
+  .kid{appearance:none; font:inherit; font-size:11px; color:var(--fg2); cursor:pointer;
+    background:rgba(120,160,255,.06); border:1px solid var(--line); border-radius:4px; padding:5px 8px;}
+  .kid em{font-style:normal; font-family:var(--mono); font-size:8.5px; color:var(--muted); margin-left:4px;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -1424,68 +1427,91 @@ async function renderLinks(){
   if (!ns.some(n => n.id === linkSel)) linkSel = ns.length ? ns[0].id : null;
   if (linkMode === "all") drawAll(d, ns); else drawDetail(d, ns);
 }
+function buildCanvas(stage, h){
+  stage.innerHTML = "";
+  const cv = document.createElement("div");
+  cv.className = "gcanvas";
+  cv.style.height = h + "px";
+  stage.appendChild(cv);
+  return cv;
+}
 function drawAll(d, ns){
   const stage = document.getElementById("linkStage");
-  const box = stage.getBoundingClientRect();
-  const W = box.width, H = box.height;
-  const ids = new Set(ns.map(n => n.id));
-  const es = d.edges.filter(e => ids.has(e.a) && ids.has(e.b));
+  const W = stage.clientWidth;
+  const bands = [...new Set(ns.map(n => n.ny))].sort((a, b) => a - b);
+  const H = bands.length * 66 + 34;
+  const cv = buildCanvas(stage, H);
+  const yOf = y => 26 + bands.indexOf(y) * 66;
   const pos = {};
-  ns.forEach(n => pos[n.id] = { x: n.nx / 100 * W, y: n.ny / 100 * H });
-  let svg = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
-  es.forEach(e => {
+  ns.forEach(n => pos[n.id] = { x: n.nx / 100 * W, y: yOf(n.ny) });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
+  d.edges.forEach(e => {
     const A = pos[e.a], B = pos[e.b]; if (!A || !B) return;
     const col = LINK_COLORS[e.k] || "#8fa7d8";
-    svg += '<path data-a="' + e.a + '" data-b="' + e.b + '" d="M' + A.x + ',' + A.y + ' Q' + ((A.x+B.x)/2) + ',' + ((A.y+B.y)/2 + 10) + ' ' + B.x + ',' + B.y +
-      '" fill="none" stroke="' + col + '" stroke-width="1.1" opacity=".4" marker-end="url(#arw)"/>';
+    let blocked = false;
+    for (const n of ns){
+      if (n.id === e.a || n.id === e.b) continue;
+      const P = pos[n.id]; if (!P) continue;
+      const dx = B.x - A.x, dy = B.y - A.y;
+      const t = Math.max(0, Math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / (dx*dx + dy*dy || 1)));
+      const qx = A.x + dx * t, qy = A.y + dy * t;
+      if (Math.hypot(P.x - qx, P.y - qy) < 28){ blocked = true; break; }
+    }
+    svg += '<path d="M' + A.x + ',' + A.y + ' Q' + ((A.x + B.x)/2) + ',' + ((A.y + B.y)/2 + 8) + ' ' + B.x + ',' + B.y +
+      '" fill="none" stroke="' + col + '" stroke-width="1" opacity="' + (blocked ? ".1" : ".4") + '"' +
+      (blocked ? ' stroke-dasharray="3 3"' : '') + ' marker-end="url(#arw)"/>';
   });
-  let cards = ns.map(n => '<button class="gnode' + (n.id === linkSel ? " center" : "") + '" data-id="' + n.id +
+  svg += '</svg>';
+  const cards = ns.map(n => '<button class="gnode' + (n.id === linkSel ? " center" : "") + '" data-id="' + n.id +
     '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>').join("");
-  stage.innerHTML = '<svg>' + svg + '</svg>' + cards;
-  stage.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
+  cv.innerHTML = svg + cards;
+  cv.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
     ev.stopPropagation();
     linkSel = b.dataset.id; linkMode = "detail"; renderLinks();
   }));
-  const info = document.getElementById("linkInfo");
-  info.innerHTML = '<div class="legend">全视 · ' + ns.length + ' 个事件 · 点方块进入详细</div>';
+  document.getElementById("linkInfo").innerHTML = '<div class="legend">全视 · ' + ns.length + ' 个事件 · 上下滚动 · 点方块进详细</div>';
 }
 function drawDetail(d, ns){
   const stage = document.getElementById("linkStage");
-  const box = stage.getBoundingClientRect();
-  const W = box.width, H = box.height;
+  const W = stage.clientWidth, H = Math.max(360, stage.clientHeight);
+  const cv = buildCanvas(stage, H);
   const center = d.nodes.find(n => n.id === linkSel) || ns[0];
   if (!center) return;
   const rel = d.edges.filter(e => e.a === center.id || e.b === center.id);
-  const inc = rel.filter(e => e.b === center.id).slice(0, 3);
-  const out = rel.filter(e => e.a === center.id).slice(0, 3);
-  const cx = W / 2, cy = H * 0.5;
-  const pos = { [center.id]: { x: cx, y: cy } };
-  const place = (arr, y) => arr.forEach((e, i) => {
-    const id = e.a === center.id ? e.b : e.a;
-    pos[id] = { x: (i + 0.5) * (W / arr.length), y: y };
-  });
-  place(inc, H * 0.16);
-  place(out, H * 0.84);
-  let svg = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
+  const inc = rel.filter(e => e.b === center.id).slice(0, 4);
+  const out = rel.filter(e => e.a === center.id).slice(0, 4);
+  const cx = W / 2, cy = H / 2;
+  const pos = {}; pos[center.id] = { x: cx, y: cy };
+  inc.forEach((e, i) => pos[e.a] = { x: (i + 0.5) * (W / inc.length), y: H * 0.2 });
+  out.forEach((e, i) => pos[e.b] = { x: (i + 0.5) * (W / out.length), y: H * 0.8 });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '"><defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
   let labels = "";
   rel.forEach(e => {
     const isIn = e.b === center.id;
     const A = pos[isIn ? e.a : center.id], B = pos[isIn ? center.id : e.b];
     if (!A || !B) return;
     const col = LINK_COLORS[e.k] || "#8fa7d8";
-    svg += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" stroke="' + col + '" stroke-width="1.3" opacity=".6" marker-end="url(#arw)"/>';
-    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
-    labels += '<span class="egolab" style="left:' + mx + 'px; top:' + my + 'px; color:' + col + '">' + e.k + '</span>';
+    svg += '<line x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '" stroke="' + col +
+      '" stroke-width="1.2" opacity=".55" marker-end="url(#arw)"/>';
+    labels += '<span class="egolab" style="left:' + ((A.x + B.x)/2) + 'px; top:' + ((A.y + B.y)/2) + 'px; color:' + col + '">' + e.k + '</span>';
   });
+  svg += '</svg>';
   let cards = '<button class="gnode center" data-id="' + center.id + '" style="left:' + cx + 'px; top:' + cy + 'px"><b>' + esc(center.t) + '</b><em>' + fmtYear(center.y) + '</em></button>';
-  inc.forEach(e => { const n = d.nodes.find(x => x.id === e.a); if (n) cards += '<button class="gnode wide" data-id="' + n.id + '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>'; });
-  out.forEach(e => { const n = d.nodes.find(x => x.id === e.b); if (n) cards += '<button class="gnode wide" data-id="' + n.id + '" style="left:' + pos[n.id].x + 'px; top:' + pos[n.id].y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>'; });
-  stage.innerHTML = '<svg>' + svg + '</svg>' + labels + cards;
-  stage.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
+  rel.forEach(e => {
+    const isIn = e.b === center.id;
+    const id = isIn ? e.a : e.b;
+    const p = pos[id]; const n = d.nodes.find(x => x.id === id);
+    if (!p || !n) return;
+    cards += '<button class="gnode" data-id="' + id + '" style="left:' + p.x + 'px; top:' + p.y + 'px"><b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>';
+  });
+  cv.innerHTML = svg + labels + cards;
+  cv.querySelectorAll(".gnode").forEach(b => b.addEventListener("click", ev => {
     ev.stopPropagation();
     if (b.dataset.id !== center.id){ linkSel = b.dataset.id; renderLinks(); }
   }));
   const info = document.getElementById("linkInfo");
+  const kids = d.nodes.filter(n => n.parent === center.id);
+  const parent = center.parent ? d.nodes.find(n => n.id === center.parent) : null;
   info.innerHTML = '<div class="legend">' + esc(center.t) + ' · ' + rel.length + ' 条联系</div>' +
     rel.map(e => {
       const isOut = e.a === center.id;
@@ -1493,7 +1519,11 @@ function drawDetail(d, ns){
       return '<div class="lkrow"><span class="lk" style="color:' + (LINK_COLORS[e.k] || "#8fa7d8") + '">' +
         (isOut ? "→ " : "← ") + e.k + '</span><span>' + esc((d.nodes.find(n => n.id === other) || {}).t || other) +
         '<span class="ln">' + esc(e.n) + '</span></span></div>';
-    }).join("");
+    }).join("") +
+    (parent ? '<div class="legend">属于大事件</div><div class="kids"><button class="kid" data-id="' + parent.id + '">' + esc(parent.t) + ' <em>' + fmtYear(parent.y) + '</em></button></div>' : "") +
+    (kids.length ? '<div class="legend">包含 ' + kids.length + ' 个小事件</div><div class="kids">' +
+      kids.map(k => '<button class="kid" data-id="' + k.id + '">' + esc(k.t) + ' <em>' + fmtYear(k.y) + '</em></button>').join("") + '</div>' : "");
+  info.querySelectorAll(".kid").forEach(b => b.addEventListener("click", () => { linkSel = b.dataset.id; renderLinks(); }));
 }
 
 /* 功能中心 */
