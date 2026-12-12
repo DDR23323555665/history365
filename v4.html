@@ -41,8 +41,7 @@
     position:sticky; top:0; z-index:30;
     display:flex; align-items:center; justify-content:space-between; gap:10px;
     padding:calc(env(safe-area-inset-top) + 12px) 18px 10px; margin:0 -18px;
-    background:linear-gradient(180deg, rgba(5,7,13,.94), rgba(5,7,13,.55) 75%, transparent);
-    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    background:linear-gradient(180deg, rgba(5,7,13,.97), rgba(5,7,13,.78) 75%, transparent);
   }
   .brand{display:flex; align-items:baseline; gap:8px; font-family:var(--mono); font-size:11px; letter-spacing:.18em; color:var(--fg2);}
   .brand b{color:var(--fg); font-weight:600; letter-spacing:.1em;}
@@ -80,9 +79,8 @@
     padding:10px 6px; font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--muted);}
   .daynav .mid b{color:var(--fg); font-weight:500; letter-spacing:.08em; font-size:12px;}
 
-  .panel{position:relative; border:1px solid var(--line); border-radius:3px; background:var(--panel);
-    padding:13px 13px 14px; margin-bottom:12px;
-    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+  .panel{position:relative; border:1px solid var(--line); border-radius:3px; background:rgba(13,19,32,.92);
+    padding:13px 13px 14px; margin-bottom:12px;}
   .panel::before,.panel::after{content:""; position:absolute; width:9px; height:9px; border:1px solid var(--line-2); opacity:.75;}
   .panel::before{left:-1px; top:-1px; border-right:0; border-bottom:0;}
   .panel::after{right:-1px; bottom:-1px; border-left:0; border-top:0;}
@@ -109,7 +107,7 @@
     transition:fill .22s ease, opacity .22s ease; cursor:pointer;
   }
   #worldmap path.has{fill:rgba(77,141,255,.62); stroke:rgba(150,190,255,.75);}
-  #worldmap path.on{fill:#e4efff; stroke:#fff; filter:drop-shadow(0 0 6px rgba(200,225,255,.9));}
+  #worldmap path.on{fill:#e4efff; stroke:#fff; stroke-width:1.1;}
   #worldmap path.faded{opacity:.28;}
   #worldmap .grat line{stroke:rgba(120,160,255,.10); stroke-width:.5; vector-effect:non-scaling-stroke;}
   #worldmap .grat line.eq{stroke:rgba(120,160,255,.20);}
@@ -178,8 +176,7 @@
   .fav path{fill:none; stroke:currentColor; stroke-width:1.4; stroke-linejoin:round;
     transition:fill .2s, stroke .2s, filter .2s;}
   .fav.on{color:var(--amber);}
-  .fav.on path{fill:rgba(255,180,84,.9); stroke:var(--amber);
-    filter:drop-shadow(0 0 5px rgba(255,180,84,.55));}
+  .fav.on path{fill:rgba(255,180,84,.9); stroke:var(--amber);}
   .fav:active{transform:scale(.88);}
   .fcount{font-style:normal; font-family:var(--mono); font-size:10px; color:var(--muted); margin-right:auto; margin-left:10px;}
   .favlist{max-height:58vh; overflow:auto; margin:0 -2px;}
@@ -304,7 +301,7 @@
   input.fsel:focus{border-color:rgba(77,141,255,.5);}
   .lineage{position:fixed; inset:0; z-index:90; display:flex; align-items:flex-end; justify-content:center;}
   .lineage[hidden]{display:none;}
-  .lineage .lmask{position:absolute; inset:0; background:rgba(3,5,10,.78); backdrop-filter:blur(4px);}
+  .lineage .lmask{position:absolute; inset:0; background:rgba(3,5,10,.9);}
   .lineage .lpanel{position:relative; width:100%; max-width:720px; max-height:86vh; overflow:auto;
     background:#0a0f19; border-top:1px solid var(--line-2); border-radius:16px 16px 0 0;
     padding:16px 18px calc(env(safe-area-inset-bottom) + 20px);}
@@ -404,7 +401,7 @@
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
-  .sheet .mask{position:absolute; inset:0; background:rgba(3,5,10,.72); backdrop-filter:blur(4px);}
+  .sheet .mask{position:absolute; inset:0; background:rgba(3,5,10,.88);}
   .sheet .panel{
     position:relative; width:100%; max-width:720px; max-height:82vh; overflow:auto;
     background:#0a0f19; border-top:1px solid var(--line-2);
