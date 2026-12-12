@@ -2288,7 +2288,17 @@ async function brtRender(b){
 (function(){
   if (!("serviceWorker" in navigator)) return;
   try {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function(){});
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(function(reg){
+      try { reg.update(); } catch (e) {}
+    }).catch(function(){});
+  } catch (e) {}
+  /* 新版本接管后自动刷新一次，避免一直停在旧页面 */
+  try {
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (sessionStorage.getItem("h365_reloaded")) return;
+      sessionStorage.setItem("h365_reloaded", "1");
+      setTimeout(function(){ location.reload(); }, 60);
+    });
   } catch (e) {}
   function warm(){
     if (navigator.onLine === false) return;
