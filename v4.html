@@ -323,6 +323,13 @@
   .lnode .ltext{font-size:12.5px; color:var(--fg2); margin-top:3px; line-height:1.5;}
   .lnode.main .ltext b{color:var(--fg);}
   .lnode .ltext em{font-style:normal; font-size:9.5px; color:var(--muted); margin-left:6px;}
+  .lnode{cursor:pointer;}
+  .lnode .ldetail{max-height:0; overflow:hidden; opacity:0;
+    transition:max-height .3s cubic-bezier(.2,.8,.2,1), opacity .25s ease;}
+  .lnode.open .ldetail{opacity:1; margin-top:7px;}
+  .lnode .ldetail p{margin:0; font-size:12px; line-height:1.75; color:var(--fg2);}
+  .lnode .ldetail .lgo{display:inline-block; margin-top:6px; font-family:var(--mono); font-size:10px;
+    color:var(--blue); text-decoration:none; letter-spacing:.06em;}
   .dupline{display:block; margin-top:10px; width:100%; appearance:none; font:inherit; font-size:11.5px;
     color:var(--blue); background:rgba(77,141,255,.06); border:1px dashed rgba(77,141,255,.35);
     border-radius:4px; padding:8px; cursor:pointer;}
@@ -1254,7 +1261,7 @@ async function openLineage(title, k, y){
   const same = list.filter(x => x[2] === title)
     .sort((a,b) => (a[1] - b[1]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   document.getElementById("lTitle").textContent = title;
-  document.getElementById("lSub").textContent = same.length + " 个相关条目 · 主事件 + 前史 / 后续";
+  document.getElementById("lSub").textContent = same.length + " 个相关条目 · 点条目看详情 · 主事件 + 前史 / 后续";
   const box = document.getElementById("lNodes");
   box.innerHTML = same.map(x => {
     const main = x[0] === k && x[1] === y;
@@ -1262,10 +1269,27 @@ async function openLineage(title, k, y){
     const date = fmtYear(x[1]) + " 年 " + x[0].slice(0,2) + " 月 " + x[0].slice(3) + " 日";
     return '<div class="lnode' + (main ? " main" : "") + '">' +
       '<span class="ldot"></span>' +
-      '<div class="ldate">' + date + '</div>' +
-      '<div class="ltext"><b>' + esc(x[2]) + '</b><em>' + esc(x[3] || "") + ' · ' + tag + '</em></div>' +
+      '<div class="ldate">' + date + ' · ' + tag + '</div>' +
+      '<div class="ltext"><b>' + esc(x[2]) + '</b><em>' + esc(x[3] || "") + '</em></div>' +
+      '<div class="ldetail"><p>' + esc(x[6] || "暂无正文") + '</p>' +
+        '<a class="lgo" href="#" data-k="' + x[0] + '">跳到这一天 →</a></div>' +
     '</div>';
   }).join("");
+  box.querySelectorAll(".lnode").forEach(el => {
+    el.addEventListener("click", ev => {
+      if (ev.target.classList.contains("lgo")) return;
+      const d = el.querySelector(".ldetail");
+      const open = !el.classList.contains("open");
+      el.classList.toggle("open", open);
+      if (d) d.style.maxHeight = open ? (d.scrollHeight + 8) + "px" : "0px";
+    });
+  });
+  box.querySelectorAll(".lgo").forEach(a => {
+    a.addEventListener("click", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      closeLineage(); goTo(a.dataset.k);
+    });
+  });
   const l = document.getElementById("lineage");
   l.hidden = false;
   document.body.style.overflow = "hidden";
