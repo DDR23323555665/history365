@@ -374,6 +374,32 @@
     aspect-ratio:auto !important; transform:none !important; top:auto !important;
     left:auto !important; right:auto !important; bottom:auto !important;
     padding:14px 12px !important; border-radius:8px !important; overflow:hidden;}
+  /* 文明关联大图 */
+  .graph-wrap{position:relative; height:56vh; min-height:340px; overflow:hidden;
+    border:1px solid rgba(120,160,255,.12); border-radius:10px;
+    background:radial-gradient(120% 90% at 50% 0%, rgba(18,28,48,.5), rgba(6,9,16,.6));
+    touch-action:none; cursor:grab;}
+  .graph-wrap:active{cursor:grabbing;}
+  .graph-canvas{position:absolute; left:0; top:0; width:1700px; height:2000px;
+    transform-origin:0 0; will-change:transform;}
+  .graph-canvas svg.gedges{position:absolute; left:0; top:0; width:1700px; height:2000px; pointer-events:none;}
+  .graph-canvas .gnode{position:absolute; width:200px; padding:8px 8px 7px; text-align:left;
+    appearance:none; color:var(--fg2); cursor:pointer;
+    background:linear-gradient(160deg, rgba(24,34,56,.97), rgba(9,13,22,.99));
+    border:1px solid rgba(150,175,220,.22); border-radius:9px;
+    transition:border-color .2s, box-shadow .2s;}
+  .graph-canvas .gnode b{display:block; font-size:12px; line-height:1.3; font-weight:500; color:var(--fg);}
+  .graph-canvas .gnode em{display:block; font-style:normal; font-family:var(--mono);
+    font-size:8.5px; color:var(--muted); margin-top:3px;}
+  .graph-canvas .gnode.sel{border-color:rgba(255,180,84,.85);
+    box-shadow:0 0 0 1px rgba(255,180,84,.5), 0 0 18px rgba(255,180,84,.35);}
+  .graph-canvas .gnode.dim{opacity:.28;}
+  .zoombox{position:absolute; right:10px; bottom:10px; display:flex; flex-direction:column; gap:6px;}
+  .zoombox button{width:34px; height:34px; appearance:none; border-radius:8px; cursor:pointer;
+    color:var(--fg2); background:rgba(14,20,34,.9); border:1px solid rgba(120,160,255,.25);
+    font-size:15px; line-height:1;}
+  .graph-hint{position:absolute; left:10px; bottom:10px; font-family:var(--mono);
+    font-size:8.5px; letter-spacing:.12em; color:rgba(150,170,200,.55); pointer-events:none;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -861,11 +887,18 @@
       </div>
     </section>
     <section class="hub-view" id="view-links">
-      <div class="hub-hd"><button class="hback" data-back>←</button><b>事件关联</b></div>
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>文明关联</b></div>
       <div class="hub-body">
         <div class="era-chips" id="eraChips"></div>
-        <div class="legend" id="linkLegend"></div>
-        <div class="graph" id="linkGraph"></div>
+        <div class="graph-wrap" id="linkStage">
+          <div class="graph-canvas" id="linkCanvas"></div>
+          <div class="zoombox">
+            <button data-z="in" aria-label="放大">＋</button>
+            <button data-z="out" aria-label="缩小">−</button>
+            <button data-z="fit" aria-label="适合屏幕">⤢</button>
+          </div>
+          <div class="graph-hint">拖动平移 · 双指缩放</div>
+        </div>
         <div id="linkInfo"><div class="legend">点一个事件，看它和谁相连。</div></div>
       </div>
     </section>
@@ -1361,9 +1394,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && l && !l.hidden) closeLineage();
 });
 
-/* 事件关联 */
-let LINKS = null, linkEra = "early", linkSel = null;
+/* 文明关联图 */
+let LINKS = null, linkSel = null, linkView = { x: 0, y: 0, z: 0.5 }, linkMoved = false;
 const LINK_COLORS = {"促进":"#2fdccb","激发":"#ffb454","催化":"#a273f2","传播":"#4d8dff","奠基":"#8fb0e8","冲击":"#ff6b8a","阻碍":"#ff6b8a"};
+const LINK_BANDS = [40, 430, 820, 1210, 1600];
 async function ensureLinks(){
   if (LINKS) return LINKS;
   LINKS = await (await fetch("data/links.json", { cache: "no-cache" })).json();
@@ -1371,91 +1405,160 @@ async function ensureLinks(){
   if (c) c.textContent = String(LINKS.nodes.length);
   return LINKS;
 }
+function applyLinkView(){
+  const c = document.getElementById("linkCanvas");
+  if (c) c.style.transform = "translate3d(" + linkView.x + "px," + linkView.y + "px,0) scale(" + linkView.z + ")";
+}
+function fitLinks(era){
+  const stage = document.getElementById("linkStage");
+  if (!stage) return;
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!era || era === "all"){
+    const z = Math.min(w / 1700, h / 2000) * 0.96;
+    linkView = { z: z, x: (w - 1700 * z) / 2, y: (h - 2000 * z) / 2 };
+  } else {
+    const idx = LINK_BANDS[["a","c","e","m","n"].indexOf(era)] || 0;
+    const z = 0.85;
+    linkView = { z: z, x: (w - 1700 * z) / 2, y: 24 - (LINK_BANDS[idx] || 0) * z };
+  }
+  applyLinkView();
+}
+function zoomLinksAt(clientX, clientY, ratio){
+  const stage = document.getElementById("linkStage");
+  const r = stage.getBoundingClientRect();
+  const px = clientX - r.left, py = clientY - r.top;
+  const z2 = Math.min(2.2, Math.max(0.2, linkView.z * ratio));
+  const k = z2 / linkView.z;
+  linkView.x = px - (px - linkView.x) * k;
+  linkView.y = py - (py - linkView.y) * k;
+  linkView.z = z2;
+  applyLinkView();
+}
 async function renderLinks(){
   const d = await ensureLinks();
   const chips = document.getElementById("eraChips");
   if (!chips) return;
   chips.innerHTML = "";
-  d.eras.forEach(er => {
+  [{ id: "all", n: "全部" }].concat(d.eras.map(e => ({ id: e.id, n: e.n }))).forEach(er => {
     const b = document.createElement("button");
-    b.textContent = er.name;
-    b.title = er.range || "";
-    b.setAttribute("aria-pressed", String(er.id === linkEra));
-    b.addEventListener("click", () => { linkEra = er.id; linkSel = null; renderLinks(); });
+    b.textContent = er.n;
+    b.setAttribute("aria-pressed", String(er.id === (window.__linkEra || "all")));
+    b.addEventListener("click", () => {
+      window.__linkEra = er.id;
+      document.querySelectorAll("#eraChips button").forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      fitLinks(er.id);
+    });
     chips.appendChild(b);
   });
-  const legend = document.getElementById("linkLegend");
-  legend.innerHTML = ["促进","激发","催化","传播","奠基","冲击"].map(k =>
-    '<span><i style="background:' + LINK_COLORS[k] + '"></i>' + k + '</span>').join("");
-  const nodes = d.nodes.filter(n => n.era === linkEra);
-  const ids = new Set(nodes.map(n => n.id));
-  const edges = d.edges.filter(e => ids.has(e.a) && ids.has(e.b));
-  const g = document.getElementById("linkGraph");
-  g.innerHTML = '<svg class="gedges"></svg>' + nodes.map(n =>
-    '<button class="gnode" data-id="' + n.id + '" style="left:' + n.x + '%; top:' + n.z + '%">' +
-      '<b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>').join("");
-  g.querySelectorAll(".gnode").forEach(b => {
-    b.addEventListener("click", () => selectLink(b.dataset.id, nodes, edges));
-  });
-  requestAnimationFrame(() => drawLinkEdges(g, edges, nodes));
-}
-function drawLinkEdges(g, edges, nodes){
-  const svg = g.querySelector(".gedges"); if (!svg) return;
-  const box = g.getBoundingClientRect();
-  if (!box.width) return;
-  svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
+  const canvas = document.getElementById("linkCanvas");
+  canvas.innerHTML = '<svg class="gedges" id="linkEdges" viewBox="0 0 1700 2000"></svg>' +
+    d.nodes.map(n =>
+      '<button class="gnode" data-id="' + n.id + '" style="left:' + n.x + 'px; top:' + n.z + 'px">' +
+        '<b>' + esc(n.t) + '</b><em>' + fmtYear(n.y) + '</em></button>').join("");
+  drawLinks(d);
   const pos = {};
-  g.querySelectorAll(".gnode").forEach(el => {
-    const r = el.getBoundingClientRect();
-    pos[el.dataset.id] = { x: r.left - box.left + r.width/2, y: r.top - box.top + r.height/2 };
+  d.nodes.forEach(n => pos[n.id] = { x: n.x + 100, y: n.z + 30 });
+  canvas.querySelectorAll(".gnode").forEach(b => {
+    b.addEventListener("click", ev => {
+      if (linkMoved) return;
+      ev.stopPropagation();
+      selectLink(b.dataset.id, d);
+    });
   });
+  fitLinks(window.__linkEra || "all");
+}
+function drawLinks(d){
+  const svg = document.getElementById("linkEdges");
+  if (!svg) return;
+  const pos = {};
+  d.nodes.forEach(n => pos[n.id] = { x: n.x + 100, y: n.z + 30 });
   let html = '<defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="rgba(160,185,230,.85)"/></marker></defs>';
-  edges.forEach(e => {
+  d.edges.forEach(e => {
     const A = pos[e.a], B = pos[e.b]; if (!A || !B) return;
     const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1;
-    const trim = 40;
+    const trim = 96;
     const x1 = A.x + dx/len*trim, y1 = A.y + dy/len*trim;
-    const x2 = B.x - dx/len*(trim-8), y2 = B.y - dy/len*(trim-8);
-    const mx = (x1 + x2)/2 - dy/len*16, my = (y1 + y2)/2 + dx/len*16;
+    const x2 = B.x - dx/len*(trim-6), y2 = B.y - dy/len*(trim-6);
+    const mx = (x1 + x2)/2 - dy/len*22, my = (y1 + y2)/2 + dx/len*22;
     const col = LINK_COLORS[e.k] || "#8fa7d8";
     html += '<path d="M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) +
       ' ' + x2.toFixed(1) + ',' + y2.toFixed(1) + '" fill="none" stroke="' + col +
-      '" stroke-width="1.1" opacity=".5" marker-end="url(#arw)"/>';
-    html += '<text x="' + mx.toFixed(1) + '" y="' + (my - 3).toFixed(1) + '" fill="' + col +
-      '" font-size="8" text-anchor="middle" style="paint-order:stroke;stroke:#05070d;stroke-width:3">' + e.k + '</text>';
+      '" stroke-width="1.6" opacity=".5" marker-end="url(#arw)"/>';
+    html += '<text x="' + mx.toFixed(1) + '" y="' + (my - 4).toFixed(1) + '" fill="' + col +
+      '" font-size="11" text-anchor="middle" style="paint-order:stroke;stroke:#05070d;stroke-width:4">' + e.k + '</text>';
   });
   svg.innerHTML = html;
 }
-function selectLink(id, nodes, edges){
-  const g = document.getElementById("linkGraph");
+function selectLink(id, d){
   linkSel = linkSel === id ? null : id;
-  g.querySelectorAll(".gnode").forEach(b => {
+  const canvas = document.getElementById("linkCanvas");
+  canvas.querySelectorAll(".gnode").forEach(b => {
     const sel = b.dataset.id === linkSel;
     b.classList.toggle("sel", sel);
     b.classList.toggle("dim", !!linkSel && !sel);
   });
   const info = document.getElementById("linkInfo");
   if (!linkSel){ info.innerHTML = '<div class="legend">点一个事件，看它和谁相连。</div>'; return; }
-  const node = nodes.find(n => n.id === linkSel);
-  const rel = edges.filter(e => e.a === linkSel || e.b === linkSel);
+  const node = d.nodes.find(n => n.id === linkSel);
+  const rel = d.edges.filter(e => e.a === linkSel || e.b === linkSel);
   info.innerHTML = '<div class="legend">' + esc(node.t) + ' · ' + rel.length + ' 条联系</div>' +
     rel.map(e => {
       const out = e.a === linkSel;
-      const other = out ? nodes.find(n => n.id === e.b) : nodes.find(n => n.id === e.a);
+      const other = out ? d.nodes.find(n => n.id === e.b) : d.nodes.find(n => n.id === e.a);
       return '<div class="lkrow"><span class="lk" style="color:' + (LINK_COLORS[e.k] || "#8fa7d8") + '">' +
         (out ? "→ " : "← ") + e.k + '</span><span>' + (out ? "" : "来自 ") + esc(other ? other.t : e.b) +
         '<span class="ln">' + esc(e.n) + '</span></span></div>';
     }).join("");
 }
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && hubView === "links" && linkSel){
-    linkSel = null;
-    const g = document.getElementById("linkGraph");
-    if (g) g.querySelectorAll(".gnode").forEach(b => b.classList.remove("sel", "dim"));
-    const info = document.getElementById("linkInfo");
-    if (info) info.innerHTML = '<div class="legend">点一个事件，看它和谁相连。</div>';
+(function bindLinkStage(){
+  const stage = document.getElementById("linkStage");
+  if (!stage) return;
+  const pts = new Map();
+  let last = null, pinch = null;
+  stage.addEventListener("pointerdown", e => {
+    try { stage.setPointerCapture(e.pointerId); } catch(err){}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    linkMoved = false; last = { x: e.clientX, y: e.clientY };
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1){
+      const p = [...pts.values()][0];
+      const dx = p.x - last.x, dy = p.y - last.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) linkMoved = true;
+      linkView.x += dx; linkView.y += dy;
+      last = { x: p.x, y: p.y };
+      applyLinkView();
+    } else if (pts.size >= 2){
+      const a = [...pts.values()][0], b = [...pts.values()][1];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x)/2, y: (a.y + b.y)/2 };
+      if (pinch) zoomLinksAt(mid.x, mid.y, dist / pinch.dist);
+      pinch = { dist: dist, x: mid.x, y: mid.y };
+      linkMoved = true;
+    }
+  });
+  function up(e){
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 1){ const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; }
   }
-});
+  stage.addEventListener("pointerup", up);
+  stage.addEventListener("pointercancel", up);
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoomLinksAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.12 : 0.9);
+  }, { passive: false });
+  document.querySelectorAll(".zoombox button").forEach(b => {
+    b.addEventListener("click", () => {
+      const r = stage.getBoundingClientRect();
+      if (b.dataset.z === "fit") fitLinks(window.__linkEra || "all");
+      else zoomLinksAt(r.left + r.width/2, r.top + r.height/2, b.dataset.z === "in" ? 1.25 : 0.8);
+    });
+  });
+})();
 
 /* 功能中心 */
 const hub = document.getElementById("hub");
