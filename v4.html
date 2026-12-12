@@ -566,6 +566,31 @@
 .brow2 .by{font-family:var(--mono); font-size:9.5px; color:var(--blue); margin-right:7px;}
 .brow2 .bt{font-size:12px; line-height:1.6; color:var(--fg2);}
 
+
+  /* 2.0 更新公告 */
+  .wn{position:fixed; inset:0; z-index:9998; display:flex; align-items:center; justify-content:center; padding:22px;}
+  .wn[hidden]{display:none;}
+  .wn-mask{position:absolute; inset:0; background:rgba(3,5,10,.9);}
+  .wn-panel{position:relative; width:100%; max-width:400px; padding:22px 20px 18px;
+    background:linear-gradient(160deg, #131c2d, #0a0f18); border:1px solid rgba(120,160,255,.22);
+    border-radius:12px; box-shadow:0 30px 60px rgba(0,0,0,.6);
+    animation:wnIn .42s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes wnIn{from{opacity:0; transform:translateY(14px) scale(.98);} to{opacity:1; transform:none;}}
+  .wn-hd{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+  .wn-tag{font-family:var(--mono); font-size:9px; letter-spacing:.24em; color:var(--cyan);
+    border:1px solid rgba(47,220,203,.35); border-radius:3px; padding:3px 7px;}
+  .wn-hd button{appearance:none; border:0; background:none; color:var(--muted); font-size:17px; cursor:pointer;}
+  .wn h2{margin:8px 0 2px; font-size:21px; letter-spacing:.06em; color:var(--fg); font-weight:600;}
+  .wn-sub{margin:0 0 14px; font-size:11px; color:var(--muted); letter-spacing:.04em;}
+  .wn-list{list-style:none; margin:0 0 18px; padding:0; border-top:1px solid rgba(120,160,255,.12);}
+  .wn-list li{position:relative; padding:10px 0 10px 16px; font-size:12px; line-height:1.7;
+    color:var(--fg2); border-bottom:1px solid rgba(120,160,255,.08);}
+  .wn-list li::before{content:""; position:absolute; left:2px; top:17px; width:5px; height:5px;
+    border-radius:50%; background:var(--blue);}
+  .wn-list b{display:block; color:var(--fg); font-weight:500; font-size:12.5px; margin-bottom:2px;}
+  .wn-btn{width:100%; appearance:none; font:inherit; font-size:13px; font-weight:600; color:#06101f;
+    background:linear-gradient(180deg,#b7d2ff,#6ea4ff); border:0; border-radius:8px; padding:12px; cursor:pointer;}
+
 </style>
 </head>
 <body>
@@ -995,7 +1020,7 @@
   </div>
 
 <div class="foot">
-    <span>MODEL v0.3 · 365 天 · 约 1.5 万条</span>
+    <span>v2.0 · 363 天 · 14,987 条</span>
     <span>数据：<a href="https://zh.wikipedia.org" target="_blank" rel="noopener">中文维基百科</a> CC BY-SA 4.0 · 自动归类，仅供参考</span>
   </div>
 </div>
@@ -2218,6 +2243,41 @@ async function brtRender(b){
   try { brtSyncCard(); } catch(e){}
 })();
 
+
+/* 2.0 更新公告：开屏结束后弹一次 */
+(function(){
+  var KEY = "h365_whatsnew_v20";
+  var seen = false;
+  try { seen = !!localStorage.getItem(KEY); } catch(e){}
+  if (seen) return;
+  var ticks = 0;
+  var wait = setInterval(function(){
+    ticks++;
+    var sp = document.getElementById("splash");
+    if (!sp || ticks > 40){
+      clearInterval(wait);
+      setTimeout(show, 260);
+    }
+  }, 250);
+  function show(){
+    var el = document.getElementById("whatsnew");
+    if (!el) return;
+    el.hidden = false;
+    document.body.style.overflow = "hidden";
+    function close(){
+      el.hidden = true;
+      document.body.style.overflow = "";
+      try { localStorage.setItem(KEY, "1"); } catch(e){}
+    }
+    var go = document.getElementById("wnGo");
+    var x = document.getElementById("wnClose");
+    var mask = el.querySelector(".wn-mask");
+    if (go) go.addEventListener("click", close);
+    if (x) x.addEventListener("click", close);
+    if (mask) mask.addEventListener("click", close);
+  }
+})();
+
 </script>
 
 <script>
@@ -2291,5 +2351,21 @@ async function brtRender(b){
   document.addEventListener('keydown',function(){clearTimeout(timer);finish();},{once:true});
 })();
 </script>
+
+<div id="whatsnew" class="wn" hidden>
+  <div class="wn-mask"></div>
+  <div class="wn-panel" role="dialog" aria-modal="true" aria-labelledby="wnTitle">
+    <div class="wn-hd"><span class="wn-tag">UPDATE 2.0</span><button id="wnClose" aria-label="关闭">✕</button></div>
+    <h2 id="wnTitle">史册 2.0</h2>
+    <p class="wn-sub">这次更新了什么</p>
+    <ul class="wn-list">
+      <li><b>三个新玩法</b>每日一题（连续打卡）、专题主线、你出生那天</li>
+      <li><b>内容清理</b>清掉 20 组重复事件；1.07 万条补了短标题，重名的加年份区分</li>
+      <li><b>更轻</b>去掉毛玻璃与整屏网格层，滚动更省资源</li>
+      <li><b>数据</b>363 天 · 14,987 条</li>
+    </ul>
+    <button class="wn-btn" id="wnGo">开始浏览</button>
+  </div>
+</div>
 </body>
 </html>
