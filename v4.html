@@ -584,6 +584,7 @@
   .wn-hd button{appearance:none; border:0; background:none; color:var(--muted); font-size:17px; cursor:pointer;}
   .wn h2{margin:8px 0 2px; font-size:21px; letter-spacing:.06em; color:var(--fg); font-weight:600;}
   .wn-sub{margin:0 0 14px; font-size:11px; color:var(--muted); letter-spacing:.04em;}
+  .wn-lead{margin:0 0 14px; font-size:12.5px; line-height:1.75; color:var(--fg2);}
   .wn-list{list-style:none; margin:0 0 18px; padding:0; border-top:1px solid rgba(120,160,255,.12);}
   .wn-list li{position:relative; padding:10px 0 10px 16px; font-size:12px; line-height:1.7;
     color:var(--fg2); border-bottom:1px solid rgba(120,160,255,.08);}
@@ -2248,7 +2249,7 @@ async function brtRender(b){
 
 /* 2.0 更新公告：开屏结束后弹一次 */
 (function(){
-  var KEY = "h365_whatsnew_v20";
+  var KEY = "h365_whatsnew_v20b";
   var seen = false;
   try { seen = !!localStorage.getItem(KEY); } catch(e){}
   if (seen) return;
@@ -2390,13 +2391,14 @@ async function brtRender(b){
   <div class="wn-panel" role="dialog" aria-modal="true" aria-labelledby="wnTitle">
     <div class="wn-hd"><span class="wn-tag">UPDATE 2.0</span><button id="wnClose" aria-label="关闭">✕</button></div>
     <h2 id="wnTitle">史册 2.0</h2>
-    <p class="wn-sub">这次更新了什么</p>
+    <p class="wn-sub">这次不只是修修补补</p>
+    <p class="wn-lead">你上一次认真翻历史，可能是为了考试。这一次，是为了好玩。</p>
     <ul class="wn-list">
-      <li><b>三个新玩法</b>每日一题（连续打卡）、专题主线、你出生那天</li>
-      <li><b>内容清理</b>清掉 20 组重复事件；1.07 万条补了短标题，重名的加年份区分</li>
-      <li><b>更轻</b>去掉毛玻璃与整屏网格层，滚动更省资源</li>
-      <li><b>离线可用</b>打开一次后自动缓存全部 363 天，断网也能翻；可添加到主屏幕当 App 用</li>
-      <li><b>数据</b>363 天 · 14,987 条</li>
+      <li><b>每日一题</b>每天 5 道，答错不扣分，断签会心疼</li>
+      <li><b>专题主线</b>文明、科技、战争、艺术四条线，从公元前一路走到今天</li>
+      <li><b>你出生那天</b>输入生日，看看你来到世界那天，世界在忙什么</li>
+      <li><b>顺手收拾的</b>1.07 万条补了短标题，重名加了年份；20 组重复事件清掉</li>
+      <li><b>隐藏功能</b>打开一次，之后断网也能翻；加到主屏幕，它就是个 App</li>
     </ul>
     <button class="wn-btn" id="wnGo">开始浏览</button>
   </div>
