@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05070d">
 <title>HISTORY / 365 · 历史上的今天</title>
 <style>
@@ -2278,6 +2280,37 @@ async function brtRender(b){
   }
 })();
 
+
+/* 离线：注册 Service Worker + 后台预热全部日期数据 */
+(function(){
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function(){});
+  } catch (e) {}
+  function warm(){
+    if (navigator.onLine === false) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var days = null;
+    fetch("data/days.json", { cache: "no-cache" })
+      .then(function(r){ return r.json(); })
+      .then(function(list){ days = Array.isArray(list) ? list.slice() : []; })
+      .then(function(){
+        var i = 0;
+        function next(){
+          if (i >= days.length) return;
+          var batch = days.slice(i, i + 4);
+          i += 4;
+          Promise.all(batch.map(function(k){
+            return fetch("data/d/" + k + ".json", { cache: "force-cache" }).catch(function(){});
+          })).then(next);
+        }
+        next();
+      })
+      .catch(function(){});
+  }
+  setTimeout(warm, 5000);
+})();
+
 </script>
 
 <script>
@@ -2362,6 +2395,7 @@ async function brtRender(b){
       <li><b>三个新玩法</b>每日一题（连续打卡）、专题主线、你出生那天</li>
       <li><b>内容清理</b>清掉 20 组重复事件；1.07 万条补了短标题，重名的加年份区分</li>
       <li><b>更轻</b>去掉毛玻璃与整屏网格层，滚动更省资源</li>
+      <li><b>离线可用</b>打开一次后自动缓存全部 363 天，断网也能翻；可添加到主屏幕当 App 用</li>
       <li><b>数据</b>363 天 · 14,987 条</li>
     </ul>
     <button class="wn-btn" id="wnGo">开始浏览</button>

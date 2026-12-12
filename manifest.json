@@ -1,0 +1,13 @@
+{
+  "name": "HISTORY / 365",
+  "short_name": "史册 365",
+  "start_url": "./v4.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
