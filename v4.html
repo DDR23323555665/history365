@@ -15,25 +15,16 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{
-    margin:0; color:var(--fg); background:var(--bg);
+    margin:0; color:var(--fg);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(900px 520px at 78% -8%, rgba(77,141,255,.16), transparent 62%),
+      radial-gradient(760px 480px at 4% 6%, rgba(162,115,242,.11), transparent 62%),
+      radial-gradient(600px 400px at 50% 100%, rgba(47,220,203,.05), transparent 70%);
+    background-repeat:no-repeat;
+    background-attachment:scroll;
     font-family:system-ui,-apple-system,"Noto Sans SC","PingFang SC",sans-serif;
     line-height:1.7; -webkit-font-smoothing:antialiased; overflow-x:hidden;
-  }
-  body::before{
-    content:""; position:fixed; inset:0; z-index:-2;
-    background:
-      radial-gradient(900px 520px at 78% -8%, rgba(77,141,255,.18), transparent 62%),
-      radial-gradient(760px 480px at 4% 6%, rgba(162,115,242,.13), transparent 62%),
-      radial-gradient(600px 400px at 50% 100%, rgba(47,220,203,.06), transparent 70%);
-  }
-  body::after{
-    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-    background-image:
-      linear-gradient(rgba(255,255,255,.026) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.026) 1px, transparent 1px);
-    background-size:44px 44px;
-    mask-image:radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 82%);
-    -webkit-mask-image:radial-gradient(120% 90% at 50% 0%, #000 20%, transparent 82%);
   }
   .app{max-width:720px; margin:0 auto; padding:0 18px calc(env(safe-area-inset-bottom) + 30px);}
 
@@ -235,7 +226,7 @@
   .hcard:nth-child(1){top:1%; left:0; transform:rotate(-6deg); animation-delay:.04s;}
   .hcard:nth-child(2){top:32%; right:0; transform:rotate(4.5deg); animation-delay:.12s;}
   .hcard:nth-child(3){top:63%; left:5%; transform:rotate(-2.5deg); animation-delay:.2s;}
-  @keyframes cardIn{from{opacity:0; filter:blur(8px);} to{opacity:1; filter:blur(0);}}
+  @keyframes cardIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
   .hcard:active{transform:rotate(0deg) scale(.97);}
   .hcard .hic{position:absolute; top:15px; right:17px; font-size:17px; color:rgba(214,180,122,.8);}
   .hcard b{display:block; font-size:17px; letter-spacing:.06em;}
