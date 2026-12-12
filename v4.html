@@ -296,6 +296,36 @@
   .row{transition:background .28s ease;}
   .row.open{background:rgba(77,141,255,.045);}
   .row .dt{transition:max-height .34s cubic-bezier(.2,.8,.2,1), opacity .24s ease, margin .3s ease;}
+  /* 搜索 / 年份 / 脉络 */
+  .fyear{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+  .fyear span{color:var(--muted); font-size:12px;}
+  .fnum{flex:1; margin-bottom:0; width:auto;}
+  input.fsel{outline:none;}
+  input.fsel:focus{border-color:rgba(77,141,255,.5);}
+  .lineage{position:fixed; inset:0; z-index:90; display:flex; align-items:flex-end; justify-content:center;}
+  .lineage[hidden]{display:none;}
+  .lineage .lmask{position:absolute; inset:0; background:rgba(3,5,10,.78); backdrop-filter:blur(4px);}
+  .lineage .lpanel{position:relative; width:100%; max-width:720px; max-height:86vh; overflow:auto;
+    background:#0a0f19; border-top:1px solid var(--line-2); border-radius:16px 16px 0 0;
+    padding:16px 18px calc(env(safe-area-inset-bottom) + 20px);}
+  .lhd{display:flex; align-items:center; gap:10px;}
+  .lhd b{font-size:14px; letter-spacing:.06em; flex:1;}
+  .lhd button{appearance:none; border:0; background:none; color:var(--muted); font-size:18px; cursor:pointer;}
+  .lsub{font-family:var(--mono); font-size:9px; letter-spacing:.16em; color:var(--muted); margin:6px 0 12px;}
+  .lnodes{position:relative; padding-left:22px;}
+  .lnodes::before{content:""; position:absolute; left:7px; top:6px; bottom:6px; width:1px;
+    background:linear-gradient(180deg, rgba(120,160,255,.4), rgba(120,160,255,.08));}
+  .lnode{position:relative; padding:8px 0;}
+  .lnode .ldot{position:absolute; left:-19px; top:15px; width:7px; height:7px; border-radius:50%;
+    background:rgba(120,160,255,.55); box-shadow:0 0 0 3px #0a0f19;}
+  .lnode.main .ldot{background:var(--amber); box-shadow:0 0 10px rgba(255,180,84,.85), 0 0 0 3px #0a0f19;}
+  .lnode .ldate{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--muted);}
+  .lnode .ltext{font-size:12.5px; color:var(--fg2); margin-top:3px; line-height:1.5;}
+  .lnode.main .ltext b{color:var(--fg);}
+  .lnode .ltext em{font-style:normal; font-size:9.5px; color:var(--muted); margin-left:6px;}
+  .dupline{display:block; margin-top:10px; width:100%; appearance:none; font:inherit; font-size:11.5px;
+    color:var(--blue); background:rgba(77,141,255,.06); border:1px dashed rgba(77,141,255,.35);
+    border-radius:4px; padding:8px; cursor:pointer;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -759,6 +789,14 @@
           </div>
           <div class="mlabel">大洲</div>
           <div class="fchips" id="regionChips"></div>
+          <div class="mlabel">关键词</div>
+          <input id="kw" class="fsel" type="search" placeholder="搜索事件标题或正文…" autocomplete="off">
+          <div class="mlabel">年份</div>
+          <div class="fyear">
+            <input id="yFrom" class="fsel fnum" type="number" placeholder="起" inputmode="numeric">
+            <span>—</span>
+            <input id="yTo" class="fsel fnum" type="number" placeholder="止" inputmode="numeric">
+          </div>
           <div class="mlabel">国家</div>
           <select id="countrySel" class="fsel"></select>
           <div class="ft"><button id="doFilter">查看结果</button></div>
@@ -769,6 +807,15 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div class="lineage" id="lineage" hidden>
+    <div class="lmask" id="lMask"></div>
+    <div class="lpanel">
+      <div class="lhd"><b id="lTitle"></b><button id="lClose" aria-label="关闭">✕</button></div>
+      <div class="lsub" id="lSub"></div>
+      <div class="lnodes" id="lNodes"></div>
+    </div>
   </div>
 
 <div class="foot">
@@ -1021,7 +1068,7 @@ function render(){
     const id = cur + ":" + idx;
     const on = favs[id] ? " on" : "";
     return `
-    <div class="row">
+    <div class="row" data-i="${idx}">
       <div class="y">${fmtYear(e.y)}<small>${ERA[eraOf(e.y)]}</small></div>
       <div class="t">
         <div class="tt">${e.s || e.t}<i class="pm">+</i></div>
@@ -1048,6 +1095,8 @@ function render(){
       if (pm) pm.textContent = open ? "−" : "+";
       const dt = r.querySelector(".dt");
       if (dt) dt.style.maxHeight = open ? (dt.scrollHeight + 10) + "px" : "0px";
+      const ev = all[+r.dataset.i];
+      if (open && ev) maybeShowDup(r, ev);
     });
   });
 
@@ -1112,8 +1161,37 @@ $("#goToday").addEventListener("click", () => { closePicker(); goTo("12-05"); })
 function setView(v){
   view = v; country = null; expanded = false;
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-  $("#worldmap").setAttribute("viewBox", (VIEWS[v] || VIEWS["全球"]).join(" "));
+  animateViewBox(VIEWS[v] || VIEWS["全球"]);
   render();
+}
+let vbRaf = 0;
+function animateViewBox(target, dur){
+  const svg = document.getElementById("worldmap");
+  if (!svg) return;
+  const from = (svg.getAttribute("viewBox") || "0 14 1000 392").split(/[\s,]+/).map(Number);
+  const to = target.slice(0, 4);
+  if (dur == null) dur = 620;
+  cancelAnimationFrame(vbRaf);
+  const t0 = performance.now();
+  const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  function step(now){
+    const p = Math.min(1, (now - t0) / dur), e = ease(p);
+    const cur = from.map((v, i) => v + (to[i] - v) * e);
+    svg.setAttribute("viewBox", cur.join(" "));
+    if (p < 1) vbRaf = requestAnimationFrame(step);
+  }
+  vbRaf = requestAnimationFrame(step);
+}
+function zoomToCountry(p){
+  let bb = null;
+  try { bb = p.getBBox(); } catch(e){}
+  if (!bb || !bb.width){ animateViewBox(VIEWS[view] || VIEWS["全球"]); return; }
+  const pad = 2.4;
+  let w = Math.max(bb.width * pad, 52), h = Math.max(bb.height * pad, 52);
+  const cx = bb.x + bb.width/2, cy = bb.y + bb.height/2;
+  const ar = 1000 / 392;
+  if (w / h < ar) w = h * ar; else h = w / ar;
+  animateViewBox([cx - w/2, cy - h/2, w, h]);
 }
 function resetFilter(){ setView("全球"); }
 
@@ -1125,7 +1203,7 @@ document.querySelectorAll("#countries path").forEach(p => {
     else { country = name; view = p.dataset.c; }
 
     document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
-    $("#worldmap").setAttribute("viewBox", (VIEWS[view] || VIEWS["全球"]).join(" "));
+    if (country) zoomToCountry(p); else animateViewBox(VIEWS["全球"]);
     expanded = false;
     render();
   });
@@ -1153,6 +1231,56 @@ async function goTo(k, dir){
 }
 $("#prev").addEventListener("click", e => goTo(e.currentTarget.dataset.k, -1));
 $("#next").addEventListener("click", e => goTo(e.currentTarget.dataset.k, 1));
+
+let dupMap = null;
+async function maybeShowDup(r, e){
+  const title = e.s || e.t;
+  if (!dupMap){
+    try { dupMap = await (await fetch("data/titles.json", { cache: "no-cache" })).json(); }
+    catch(err){ dupMap = {}; }
+  }
+  const n = dupMap[title] || 0;
+  if (n < 2) return;
+  const t = r.querySelector(".t");
+  if (!t || t.querySelector(".dupline")) return;
+  const b = document.createElement("button");
+  b.className = "dupline";
+  b.textContent = "同一事件 " + n + " 条 · 看脉络 →";
+  b.addEventListener("click", ev => { ev.stopPropagation(); openLineage(title, cur, e.y); });
+  t.appendChild(b);
+}
+async function openLineage(title, k, y){
+  const list = await ensureIndex();
+  const same = list.filter(x => x[2] === title)
+    .sort((a,b) => (a[1] - b[1]) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  document.getElementById("lTitle").textContent = title;
+  document.getElementById("lSub").textContent = same.length + " 个相关条目 · 主事件 + 前史 / 后续";
+  const box = document.getElementById("lNodes");
+  box.innerHTML = same.map(x => {
+    const main = x[0] === k && x[1] === y;
+    const tag = main ? "主事件" : (x[1] > y ? "后续" : "前史");
+    const date = fmtYear(x[1]) + " 年 " + x[0].slice(0,2) + " 月 " + x[0].slice(3) + " 日";
+    return '<div class="lnode' + (main ? " main" : "") + '">' +
+      '<span class="ldot"></span>' +
+      '<div class="ldate">' + date + '</div>' +
+      '<div class="ltext"><b>' + esc(x[2]) + '</b><em>' + esc(x[3] || "") + ' · ' + tag + '</em></div>' +
+    '</div>';
+  }).join("");
+  const l = document.getElementById("lineage");
+  l.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeLineage(){
+  const l = document.getElementById("lineage");
+  if (l) l.hidden = true;
+  document.body.style.overflow = "";
+}
+document.getElementById("lClose").addEventListener("click", closeLineage);
+document.getElementById("lMask").addEventListener("click", closeLineage);
+document.addEventListener("keydown", e => {
+  const l = document.getElementById("lineage");
+  if (e.key === "Escape" && l && !l.hidden) closeLineage();
+});
 
 /* 功能中心 */
 const hub = document.getElementById("hub");
@@ -1279,11 +1407,17 @@ function showFilterStep(n){
 }
 function runFilter(){
   ensureIndex().then(list => {
+    const kw = (document.getElementById("kw").value || "").trim().toLowerCase();
+    const yf = parseInt(document.getElementById("yFrom").value, 10);
+    const yt = parseInt(document.getElementById("yTo").value, 10);
     const rows = list.filter(r => {
       if (fCountry) { if (r[3] !== fCountry) return false; }
       else if (fRegion !== "全部") { if (r[4] !== fRegion) return false; }
-      if (fScope === "month") return r[0].slice(0,2) === fMonth;
-      if (fScope === "day") return r[0] === cur;
+      if (fScope === "month" && r[0].slice(0,2) !== fMonth) return false;
+      if (fScope === "day" && r[0] !== cur) return false;
+      if (kw && !(String(r[2]).toLowerCase().includes(kw) || String(r[6] || "").toLowerCase().includes(kw))) return false;
+      if (!isNaN(yf) && r[1] < yf) return false;
+      if (!isNaN(yt) && r[1] > yt) return false;
       return true;
     });
     const box = document.getElementById("fList");
