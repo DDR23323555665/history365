@@ -364,7 +364,6 @@
   .lkrow .ln{color:var(--muted); font-size:10.5px; display:block; margin-top:1px;}
   .hub-cards{grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(2,1fr);}
   .hcard:nth-child(n){grid-column:auto; grid-row:auto;}
-  .hcard:nth-child(3){grid-column:1 / span 2;}
   /* 卡片栅格最终覆盖 */
   .hub-cards{display:grid !important; grid-template-columns:1fr 1fr !important;
     grid-auto-rows:128px !important; gap:10px !important; align-content:start !important;
@@ -375,6 +374,30 @@
     aspect-ratio:auto !important; transform:none !important; top:auto !important;
     left:auto !important; right:auto !important; bottom:auto !important;
     padding:14px 12px !important; border-radius:8px !important; overflow:hidden;}
+  .tl-head{display:flex; align-items:baseline; gap:10px; margin:2px 0 10px;}
+  .tl-head b{font-size:16px; letter-spacing:.04em;}
+  .tl-head em{font-style:normal; font-family:var(--mono); font-size:10px; color:var(--muted); margin-left:auto;}
+  .tl-chart{position:relative; display:flex; align-items:flex-end; gap:1px; height:150px;
+    border-bottom:1px solid rgba(120,160,255,.2); cursor:pointer;}
+  .tl-chart i{flex:1; min-width:2px; background:linear-gradient(180deg, rgba(77,141,255,.9), rgba(77,141,255,.25));
+    border-radius:1px 1px 0 0; transition:opacity .15s;}
+  .tl-chart i.sel{background:linear-gradient(180deg, #ffb454, rgba(255,180,84,.35));}
+  .tl-axis{display:flex; justify-content:space-between; font-family:var(--mono); font-size:8px;
+    color:var(--muted); letter-spacing:.06em; margin:5px 0 10px;}
+  .tl-list .tlrow{border-top:1px solid rgba(120,160,255,.08); padding:8px 2px;}
+  .tl-list .tlrow:first-child{border-top:0;}
+  .tl-list .tlrow b{font-size:12px; color:var(--fg); font-weight:500;}
+  .tl-list .tlrow span{font-family:var(--mono); font-size:9px; color:var(--blue); margin-right:6px;}
+  .tl-list .tlrow em{font-style:normal; font-size:9.5px; color:var(--muted); margin-left:6px;}
+  .hm-map{position:relative; width:100%; margin:0 0 8px;}
+  .hm-map svg{width:100%; height:auto; display:block;}
+  .hm-map .hdot{transition:r .25s, opacity .25s;}
+  .hm-slider{width:100%; margin:6px 0; accent-color:#4d8dff;}
+  .hm-ctl{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .hm-ctl button{appearance:none; font:inherit; font-size:11px; color:var(--fg2);
+    background:rgba(120,160,255,.08); border:1px solid var(--line); border-radius:4px; padding:6px 12px; cursor:pointer;}
+  .hm-ctl span{font-family:var(--mono); font-size:8.5px; color:var(--muted);}
+  .hcard:nth-child(5){grid-column:1 / span 2;}
   /* 日期选择面板 */
   .sheet{position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;}
   .sheet[hidden]{display:none;}
@@ -813,6 +836,16 @@
           <em>筛选全站</em>
           <span class="hnum" id="cardQuery"></span>
         </button>
+        <button class="hcard" data-go="time">
+          <span class="hic">⌛</span><b>时间轴</b>
+          <em>从公元前三千年到今天</em>
+          <span class="hnum"></span>
+        </button>
+        <button class="hcard" data-go="map">
+          <span class="hic">◍</span><b>历史地图</b>
+          <em>年份推进，看世界亮起</em>
+          <span class="hnum"></span>
+        </button>
       </div>
     </section>
 
@@ -826,6 +859,26 @@
       <div class="hub-body"><div id="noticeList"></div></div>
     </section>
 
+    <section class="hub-view" id="view-time">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>时间轴</b></div>
+      <div class="hub-body">
+        <div class="tl-head"><b id="tlYear">公元前 3000 年</b><em id="tlCount"></em></div>
+        <div class="tl-chart" id="tlChart"></div>
+        <div class="tl-axis"><span>前 3000</span><span>前 1000</span><span>公元 1</span><span>1000</span><span>2026</span></div>
+        <div class="tl-list" id="tlList"></div>
+      </div>
+    </section>
+
+    <section class="hub-view" id="view-map">
+      <div class="hub-hd"><button class="hback" data-back>←</button><b>历史地图</b></div>
+      <div class="hub-body">
+        <div class="tl-head"><b id="hmYear">公元前 3000 年</b><em id="hmCount"></em></div>
+        <div class="hm-map" id="hmMap"></div>
+        <input id="hmSlider" class="hm-slider" type="range" min="-3000" max="2026" value="-3000" step="10">
+        <div class="hm-ctl"><button id="hmPlay">▶ 播放</button><span id="hmNote">青色 = 已发生事件较多的国家</span></div>
+        <div class="tl-list" id="hmList"></div>
+      </div>
+    </section>
     <section class="hub-view" id="view-query">
       <div class="hub-hd"><button class="hback" data-back>←</button><b>数据查询</b></div>
       <div class="hub-body">
@@ -1349,6 +1402,110 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && l && !l.hidden) closeLineage();
 });
 
+/* 时间轴 */
+let TL = null, tlSel = 0;
+const TL_MIN = -3000, TL_BIN = 100, TL_MAX = 2026;
+async function ensureTL(){ TL = TL || await ensureIndex(); return TL; }
+function fmtYearStr(y){ return y < 0 ? "公元前 " + (-y) + " 年" : "公元 " + y + " 年"; }
+async function renderTimeline(){
+  const d = await ensureTL();
+  const nb = Math.ceil((TL_MAX - TL_MIN) / TL_BIN);
+  const counts = new Array(nb).fill(0);
+  d.forEach(r => { const b = Math.floor((r[1] - TL_MIN) / TL_BIN); if (b >= 0 && b < nb) counts[b]++; });
+  const max = Math.max(1, ...counts);
+  const chart = document.getElementById("tlChart");
+  chart.innerHTML = counts.map((c, i) =>
+    '<i data-b="' + i + '" style="height:' + Math.max(2, c / max * 100) + '%"></i>').join("");
+  const pick = b => {
+    b = Math.max(0, Math.min(nb - 1, b));
+    tlSel = b;
+    chart.querySelectorAll("i").forEach((el, i) => el.classList.toggle("sel", i === b));
+    const y0 = TL_MIN + b * TL_BIN;
+    document.getElementById("tlYear").textContent = fmtYearStr(y0) + (b < nb - 1 ? " – " + fmtYearStr(y0 + TL_BIN) : "");
+    const rows = d.filter(r => r[1] >= y0 && r[1] < y0 + TL_BIN).sort((a,b2) => a[1] - b2[1]);
+    document.getElementById("tlCount").textContent = rows.length + " 条";
+    document.getElementById("tlList").innerHTML = rows.slice(0, 20).map(r =>
+      '<div class="tlrow" data-k="' + r[0] + '"><span>' + fmtYear(r[1]) + '</span><b>' + esc(r[2]) + '</b><em>' + esc(r[3] || "") + '</em></div>'
+    ).join("") || '<div class="legend">这个世纪没有收录。</div>';
+    document.querySelectorAll("#tlList .tlrow").forEach(el => el.addEventListener("click", () => { closeHub(); goTo(el.dataset.k); }));
+  };
+  chart.onpointerdown = ev => {
+    const r = chart.getBoundingClientRect();
+    pick(Math.floor((ev.clientX - r.left) / r.width * nb));
+    chart.onpointermove = ev2 => {
+      if (ev2.buttons !== 1) return;
+      pick(Math.floor((ev2.clientX - r.left) / r.width * nb));
+    };
+  };
+  chart.onpointerleave = () => { chart.onpointermove = null; };
+  pick(tlSel);
+}
+
+/* 历史地图 */
+let HM = null, hmDots = null, hmTimer = 0;
+async function renderMapTime(){
+  const d = await ensureTL();
+  const host = document.getElementById("hmMap");
+  if (!host.dataset.ready){
+    const svg = document.querySelector("#worldmap").cloneNode(true);
+    svg.removeAttribute("id");
+    svg.querySelectorAll("path").forEach(p => p.classList.remove("has", "on", "faded"));
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("id", "hmDots");
+    svg.appendChild(g);
+    host.innerHTML = "";
+    host.appendChild(svg);
+    host.dataset.ready = "1";
+    hmDots = [];
+    svg.querySelectorAll("#countries path").forEach(p => {
+      const name = p.dataset.n;
+      let bb; try { bb = p.getBBox(); } catch(e){ return; }
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", bb.x + bb.width/2); c.setAttribute("cy", bb.y + bb.height/2);
+      c.setAttribute("r", 0); c.setAttribute("fill", "rgba(47,220,203,.85)");
+      c.setAttribute("class", "hdot");
+      g.appendChild(c);
+      hmDots.push({ name: name, el: c });
+    });
+  }
+  const years = {};
+  d.forEach(r => { if (r[3]) (years[r[3]] = years[r[3]] || []).push(r[1]); });
+  Object.keys(years).forEach(k => years[k].sort((a,b) => a - b));
+  const slider = document.getElementById("hmSlider");
+  const apply = () => {
+    const y = +slider.value;
+    document.getElementById("hmYear").textContent = fmtYearStr(y);
+    let total = 0;
+    hmDots.forEach(o => {
+      const arr = years[o.name] || [];
+      let lo = 0, hi = arr.length;
+      while (lo < hi){ const m = (lo + hi) >> 1; if (arr[m] <= y) lo = m + 1; else hi = m; }
+      o.n = lo; total += lo;
+      const r = lo ? Math.min(10, 1.4 + Math.sqrt(lo) * 1.5) : 0;
+      o.el.setAttribute("r", r);
+      o.el.setAttribute("opacity", lo ? .55 : 0);
+    });
+    document.getElementById("hmCount").textContent = total + " 条已发生";
+    const recent = d.filter(r => r[1] <= y && r[1] > y - 60).sort((a,b) => a[1] - b[1]).slice(-12);
+    document.getElementById("hmList").innerHTML = recent.map(r =>
+      '<div class="tlrow" data-k="' + r[0] + '"><span>' + fmtYear(r[1]) + '</span><b>' + esc(r[2]) + '</b><em>' + esc(r[3] || "") + '</em></div>'
+    ).join("") || '<div class="legend">这段时间没有收录。</div>';
+    document.querySelectorAll("#hmList .tlrow").forEach(el => el.addEventListener("click", () => { closeHub(); goTo(el.dataset.k); }));
+  };
+  slider.oninput = apply;
+  const btn = document.getElementById("hmPlay");
+  btn.onclick = () => {
+    if (hmTimer){ clearInterval(hmTimer); hmTimer = 0; btn.textContent = "▶ 播放"; return; }
+    btn.textContent = "❚❚ 暂停";
+    hmTimer = setInterval(() => {
+      let v = +slider.value + 20;
+      if (v > 2026){ v = -3000; }
+      slider.value = v; apply();
+    }, 110);
+  };
+  apply();
+}
+
 /* 功能中心 */
 const hub = document.getElementById("hub");
 let hubView = "home", notices = null;
@@ -1384,6 +1541,8 @@ function showView(v){
   if (v === "fav") renderFavs();
   if (v === "notice") renderNotices();
   if (v === "query"){ showFilterStep(1); ensureIndex().then(renderFilterChips).catch(() => {}); }
+  if (v === "time") renderTimeline();
+  if (v === "map") renderMapTime();
   if (v === "links") renderLinks();
 }
 function openFilter(){ openHub("query"); }
