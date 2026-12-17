@@ -2193,9 +2193,9 @@ function glbDraw(){
   const R = base * GLB.zoom;
 
   g.save();
-  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2); g.clip();
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
 
-  const og = g.createRadialGradient(cx - base * .35, cy - base * .4, base * .1, cx, cy, base);
+  const og = g.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
   og.addColorStop(0, "rgba(46,92,170,.55)");
   og.addColorStop(.65, "rgba(16,30,58,.9)");
   og.addColorStop(1, "rgba(6,10,20,1)");
@@ -2247,7 +2247,7 @@ function glbDraw(){
   }
   g.restore();
 
-  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2);
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2);
   g.strokeStyle = "rgba(120,160,255,.35)"; g.lineWidth = 1; g.stroke();
 
   if (GLB.sel){
@@ -2476,8 +2476,8 @@ function mapGlobeDraw(){
   const cx = W / 2, cy = H / 2, base = Math.min(W, H) / 2 - 4;
   const R = base * MAPG.zoom;
   g.save();
-  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2); g.clip();
-  const og = g.createRadialGradient(cx - base * .35, cy - base * .4, base * .1, cx, cy, base);
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.clip();
+  const og = g.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
   og.addColorStop(0, "rgba(46,92,170,.5)");
   og.addColorStop(.62, "rgba(16,30,58,.92)");
   og.addColorStop(1, "rgba(6,10,20,1)");
@@ -2527,7 +2527,7 @@ function mapGlobeDraw(){
     g.stroke();
   }
   g.restore();
-  g.beginPath(); g.arc(cx, cy, base, 0, Math.PI * 2);
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2);
   g.strokeStyle = "rgba(120,160,255,.32)"; g.lineWidth = 1; g.stroke();
 
   if (MAPG.sel){
