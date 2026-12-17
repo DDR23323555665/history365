@@ -455,64 +455,161 @@
   @media (prefers-reduced-motion: reduce){*{animation:none !important; transition:none !important;}}
   #netlify-badge, .netlify-badge, a[href*="netlify.com"][class*="badge"]{display:none !important;}
 
-  /* ── 开屏：子午线 + 铅印 ── */
-  #splash{position:fixed; inset:0; z-index:9999; background:#05070d;
-    display:grid; place-items:center; overflow:hidden;}
+  /* ── 开屏：文明四章 ── */
+  #splash{position:fixed; inset:0; z-index:9999; background:#03050a; overflow:hidden;
+    color:#eef2fb; touch-action:none; --tone:#e3b56b;}
   #splash.done{opacity:0; visibility:hidden; pointer-events:none;
-    transition:opacity .45s ease, visibility .45s;}
-  #splash:not(.done){animation:spAuto .6s ease 7.2s forwards;}
-  @keyframes spAuto{to{opacity:0; visibility:hidden;}}
-  .sp-stage{position:relative; width:min(88vw,430px); display:flex; flex-direction:column;
-    align-items:center; gap:12px; text-align:center;}
-  .sp-stage>*:not(.sp-grid){position:relative; z-index:1;}
-  .sp-grid{position:absolute; left:50%; top:50%; width:134%; aspect-ratio:1;
-    transform:translate(-50%,-50%); opacity:0; animation:spIn .9s ease .1s forwards;}
-  .sp-grid line,.sp-grid ellipse{fill:none; stroke:rgba(120,160,255,.13); stroke-width:.7;
-    vector-effect:non-scaling-stroke;}
-  .sp-grid .gold{stroke:rgba(214,180,122,.8); stroke-width:1.2; stroke-dasharray:266;
-    stroke-dashoffset:266; animation:spDraw 1.15s cubic-bezier(.4,0,.2,1) .3s forwards;}
-  @keyframes spIn{to{opacity:1;}}
-  @keyframes spDraw{to{stroke-dashoffset:0;}}
-  .sp-year{font-family:var(--mono); font-weight:300; font-size:11px; letter-spacing:.34em;
-    color:var(--muted); opacity:0; animation:spIn .5s ease .25s forwards;}
-  .sp-brand{display:flex; align-items:baseline; gap:.02em; font-family:var(--mono);
-    font-weight:600; font-size:clamp(40px,12vw,64px); letter-spacing:.06em; line-height:1;
-    color:#eef2fb;}
-  .sp-brand span{display:inline-block; opacity:0;
-    animation:spStamp .5s cubic-bezier(.2,.7,.2,1) forwards;
-    animation-delay:calc(.95s + var(--i)*.06s);
-    text-shadow:0 1px 0 rgba(255,255,255,.09), 0 -2px 12px rgba(77,141,255,.16);}
-  .sp-brand .slash{color:var(--blue); font-weight:400; margin:0 .1em; --i:7;}
-  .sp-brand .num{font-weight:200; color:#9fb6e6; letter-spacing:.02em; --i:8;}
-  @keyframes spStamp{
-    0%{opacity:0; transform:translateY(-30px) rotate(-2deg) scale(1.1); filter:blur(3px);}
-    62%{opacity:1; transform:translateY(2px) rotate(.4deg) scale(.985); filter:blur(0);}
-    100%{opacity:1; transform:none; filter:blur(0);}}
-  .sp-rule{width:0; height:1px;
-    background:linear-gradient(90deg,transparent,rgba(214,180,122,.65),transparent);
-    animation:spRule .9s ease 1.9s forwards;}
-  @keyframes spRule{to{width:min(70%,280px);}}
-  .sp-sub{font-family:var(--mono); font-size:9.5px; letter-spacing:.22em; color:var(--muted);
-    opacity:0; animation:spIn .6s ease 2.55s forwards;}
-  .sp-quote{margin-top:1px; opacity:0; animation:spIn .7s ease 2.05s forwards;}
-  .sp-quote .q{margin:0; font-size:13px; letter-spacing:.3em; color:#d9c39a; font-weight:400;}
-  .sp-quote .a{margin:7px 0 0; font-family:var(--mono); font-size:8.5px; letter-spacing:.22em;
-    color:rgba(169,181,203,.5);}
-  .sp-load{width:min(66%,250px); margin-top:16px; opacity:0; animation:spIn .5s ease 2.8s forwards;}
-  .sp-loadlbl{font-family:var(--mono); font-size:8px; letter-spacing:.3em; color:rgba(104,115,138,.75);
-    margin-bottom:8px;}
-  .sp-loadrow{display:flex; align-items:center; gap:10px;}
-  .sp-bar{position:relative; flex:1; height:1px; background:rgba(120,160,255,.14);}
-  .sp-bar i{position:absolute; left:0; top:0; height:1px; width:0;
-    background:linear-gradient(90deg, rgba(214,180,122,.2), #d9c39a);}
-  .sp-bar i::after{content:""; position:absolute; right:-2px; top:-2.5px; width:5px; height:5px;
-    border-radius:50%; background:#e8d3a8; box-shadow:0 0 10px rgba(217,195,154,.8);}
-  .sp-pct{font-family:var(--mono); font-size:8.5px; letter-spacing:.16em;
-    color:rgba(169,181,203,.6); width:26px; text-align:right;}
-  .sp-skip{position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 26px);
-    text-align:center; font-family:var(--mono); font-size:10px; letter-spacing:.2em;
-    color:rgba(169,181,203,.4);}
+    transition:opacity .55s ease, visibility .55s;}
+  #splash:not(.done){animation:spFailSafe .6s ease 12s forwards;}
+  @keyframes spFailSafe{to{opacity:0; visibility:hidden;}}
+  .sp-stage{position:absolute; inset:0; overflow:hidden; isolation:isolate;}
+  .sp-scenes{position:absolute; inset:0;}
+  .sp-scene{position:absolute; inset:0; opacity:0; transition:opacity .55s ease;
+    pointer-events:none; --tone:#e3b56b; --glow:rgba(227,181,107,.2);}
+  .sp-scene.on{opacity:1;}
+  .sp-s1{--tone:#e3b56b; --glow:rgba(227,181,107,.22);}
+  .sp-s2{--tone:#9fb8e8; --glow:rgba(159,184,232,.20);}
+  .sp-s3{--tone:#f0a15a; --glow:rgba(240,161,90,.30);}
+  .sp-s4{--tone:#6fe0f5; --glow:rgba(111,224,245,.20);}
+  .sp-scene.on .sp-art{animation:spDrift 2.6s cubic-bezier(.25,.4,.2,1) both;}
+  @keyframes spDrift{from{transform:scale(1.07) translateY(1.2%); filter:brightness(1.25);}
+    to{transform:none; filter:brightness(1);}}
+  .sp-s2.on .sp-art{animation:spDriftB 2.4s cubic-bezier(.25,.4,.2,1) both;}
+  @keyframes spDriftB{from{transform:scale(1.09) translateX(2%); filter:brightness(1.2);}
+    to{transform:scale(1.01) translateX(-1.5%); filter:brightness(1);}}
+  .sp-s3.on .sp-art{animation:spDriftC 2.4s cubic-bezier(.25,.4,.2,1) both;}
+  @keyframes spDriftC{from{transform:scale(1.01) translateX(-1.5%); filter:brightness(1.2);}
+    to{transform:scale(1.07) translateX(1.5%); filter:brightness(1);}}
+  .sp-s4.on .sp-art{animation:spDriftD 2.4s cubic-bezier(.25,.4,.2,1) both;}
+  @keyframes spDriftD{from{transform:scale(1.09); filter:brightness(1.2);}
+    to{transform:scale(1.01); filter:brightness(1);}}
+  .sp-art{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  .sp-haze{position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(115% 70% at 50% 100%, var(--glow), transparent 72%);}
+  .sp-scrim{position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:
+      radial-gradient(62% 45% at 16% 30%, rgba(3,5,10,.55), transparent 72%),
+      linear-gradient(180deg, rgba(3,5,10,.72) 0%, rgba(3,5,10,.12) 22%, transparent 48%, rgba(3,5,10,.9) 100%),
+      radial-gradient(125% 95% at 50% 45%, transparent 42%, rgba(0,0,0,.62) 100%);}
+  #spDust{position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none;}
+  .sp-cap{position:absolute; left:clamp(20px,7vw,64px); top:clamp(118px,22vh,230px); z-index:4;
+    opacity:0; transform:translateY(16px);}
+  .sp-scene.on .sp-cap{animation:spCap .8s cubic-bezier(.2,.7,.2,1) .08s both;}
+  @keyframes spCap{to{opacity:1; transform:none;}}
+  .sp-chap{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:9px;
+    letter-spacing:.4em; color:var(--tone);}
+  .sp-chap::before{content:""; width:28px; height:1px; background:var(--tone);
+    box-shadow:0 0 12px var(--tone);}
+  .sp-name{margin:12px 0 0; font-family:"Songti SC","Noto Serif SC","Noto Serif CJK SC","Source Han Serif SC",serif;
+    font-size:clamp(54px,16vw,98px); line-height:1; letter-spacing:.14em; font-weight:600;
+    color:#f2f5ff; text-shadow:0 0 42px var(--glow), 0 2px 0 rgba(0,0,0,.6);}
+  .sp-name span{display:inline-block; opacity:0;}
+  .sp-scene.on .sp-name span{animation:spChar .72s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes spChar{from{opacity:0; transform:translateY(20px) scale(1.06); filter:blur(4px);}
+    to{opacity:1; transform:none; filter:blur(0);}}
+  .sp-en{margin:14px 0 0; font-family:var(--mono); font-size:9px; letter-spacing:.34em;
+    color:rgba(226,235,255,.52);}
+  .sp-years{margin:10px 0 0; font-family:var(--mono); font-size:11px; letter-spacing:.2em;
+    color:var(--tone);}
+  .sp-top{position:absolute; left:clamp(20px,7vw,64px); right:clamp(20px,7vw,64px);
+    top:calc(env(safe-area-inset-top) + 26px); z-index:5; display:flex; justify-content:space-between;
+    align-items:center; font-family:var(--mono); font-size:8.5px; letter-spacing:.28em;
+    color:rgba(200,214,240,.34); transition:opacity .4s ease;}
+  .sp-top .sp-brandmini{color:rgba(230,238,255,.62);}
+  .sp-top .sp-brandmini i{font-style:normal; color:var(--blue); margin:0 3px;}
+  .sp-top b{font-weight:400; color:rgba(230,238,255,.62);}
+  .sp-hud{position:absolute; left:clamp(20px,7vw,64px); right:clamp(20px,7vw,64px);
+    bottom:calc(env(safe-area-inset-bottom) + 34px); z-index:6; transition:opacity .4s ease;}
+  .sp-dots{display:flex; gap:10px;}
+  .sp-dot{flex:1; min-width:0;}
+  .sp-dot i{display:block; height:1px; background:rgba(210,224,255,.14); position:relative;
+    overflow:hidden;}
+  .sp-dot i::after{content:""; position:absolute; inset:0; transform:scaleX(0);
+    transform-origin:left; background:var(--tone); transition:transform .65s ease;}
+  .sp-dot.on i::after{transform:scaleX(1);}
+  .sp-dot b{display:block; margin-top:8px; font-family:var(--mono); font-size:8px;
+    letter-spacing:.14em; color:rgba(210,224,255,.3); font-weight:400; white-space:nowrap;}
+  .sp-dot.on b{color:var(--tone);}
+  .sp-skip{position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 8px);
+    z-index:6; text-align:center; font-family:var(--mono); font-size:8px; letter-spacing:.3em;
+    color:rgba(210,224,255,.46); transition:opacity .4s ease; animation:spBlink 2.2s ease-in-out infinite;}
+  @keyframes spBlink{0%,100%{opacity:.42;} 50%{opacity:.9;}}
+  .sp-sweep{position:absolute; top:0; bottom:0; left:-60%; width:52%; z-index:5; opacity:0;
+    pointer-events:none; transform:skewX(-14deg); mix-blend-mode:screen;
+    background:linear-gradient(100deg, transparent, var(--sweep, rgba(255,255,255,.11)), transparent);}
+  .sp-sweep.run{animation:spSweep .95s cubic-bezier(.3,0,.2,1) both;}
+  @keyframes spSweep{0%{opacity:0; left:-60%;} 30%{opacity:.95;} 100%{opacity:0; left:120%;}}
+  .sp-hide{opacity:0 !important;}
+  .sp-final{position:absolute; inset:0; z-index:7; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:26px; opacity:0; visibility:hidden;
+    background:
+      radial-gradient(72% 56% at 50% 38%, rgba(77,141,255,.28), transparent 72%),
+      radial-gradient(62% 46% at 50% 62%, rgba(47,220,203,.13), transparent 74%),
+      #03050a;
+    transition:opacity 1s ease, visibility 1s;}
+  .sp-final.on{opacity:1; visibility:visible;}
+  .sp-icon-wrap{position:relative; width:clamp(148px,40vw,200px); aspect-ratio:1;}
+  .sp-icon-wrap::before{content:""; position:absolute; inset:-42%; border-radius:50%;
+    background:radial-gradient(circle, rgba(77,141,255,.38), rgba(47,220,203,.09) 45%, transparent 68%);
+    opacity:0; transform:scale(.7);}
+  .sp-final.on .sp-icon-wrap::before{animation:spHalo 1.8s ease-out both;}
+  @keyframes spHalo{0%{opacity:0; transform:scale(.5);} 35%{opacity:1;} 100%{opacity:.55; transform:scale(1.05);}}
+  .sp-icon{position:relative; width:100%; height:100%; display:block; border-radius:28%;
+    opacity:0; filter:drop-shadow(0 0 34px rgba(77,141,255,.5));
+    box-shadow:0 0 0 1px rgba(120,160,255,.22), 0 0 60px rgba(77,141,255,.32);}
+  .sp-final.on .sp-icon{animation:spIcon 1.2s cubic-bezier(.16,.8,.24,1) both;}
+  @keyframes spIcon{0%{opacity:0; transform:scale(.5); filter:blur(8px) brightness(2);}
+    55%{opacity:1; transform:scale(1.07); filter:blur(0) brightness(1.3);}
+    100%{opacity:1; transform:scale(1); filter:blur(0) brightness(1);}}
+  .sp-rings{position:absolute; left:50%; top:50%; width:178%; height:178%;
+    transform:translate(-50%,-50%); overflow:visible; pointer-events:none;}
+  .sp-rings circle{fill:none; stroke-width:.8; vector-effect:non-scaling-stroke;
+    transform-box:fill-box; transform-origin:center;}
+  .sp-rings .r1{stroke:rgba(120,160,255,.34); stroke-dasharray:2 7; animation:spSpin 20s linear infinite;}
+  .sp-rings .r2{stroke:rgba(214,180,122,.5); stroke-dasharray:1 10; animation:spSpin 30s linear infinite reverse;}
+  .sp-rings .r3{stroke:rgba(47,220,203,.32); stroke-dasharray:1 6; animation:spSpin 24s linear infinite;}
+  @keyframes spSpin{to{transform:rotate(360deg);}}
+  .sp-final-rule{width:0; height:1px; background:linear-gradient(90deg, transparent, rgba(214,180,122,.75), transparent);}
+  .sp-final.on .sp-final-rule{animation:spRule2 .8s ease .18s forwards;}
+  @keyframes spRule2{to{width:min(58vw,240px);}}
+  .sp-final-brand{font-family:var(--mono); font-weight:600; font-size:clamp(23px,6vw,36px);
+    letter-spacing:.26em; color:#eef2fb; opacity:0; transform:translateY(10px);}
+  .sp-final.on .sp-final-brand{animation:spUp .8s ease .26s both;}
+  .sp-final-brand i{font-style:normal; font-weight:400; color:var(--blue); margin:0 .08em;}
+  .sp-final-sub{font-family:var(--mono); font-size:8.5px; letter-spacing:.34em;
+    color:rgba(200,214,240,.45); margin-top:-14px; opacity:0; white-space:nowrap;}
+  .sp-final.on .sp-final-sub{animation:spUp .8s ease .42s both;}
+  @keyframes spUp{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  /* 各章细节：只在当前章运行，切走即停 */
+  .sp-scene.on .sp-sun{animation:spPulse 3.2s ease-in-out infinite;}
+  @keyframes spPulse{0%,100%{opacity:.85; transform:scale(1);} 50%{opacity:1; transform:scale(1.035);}}
+  .sp-scene.on .sp-birds{animation:spBirds 6s ease-in-out infinite alternate;}
+  @keyframes spBirds{from{transform:translate(0,0);} to{transform:translate(-26px,-10px);}}
+  .sp-scene.on .sp-mist{animation:spMist 5s ease-in-out infinite alternate;}
+  @keyframes spMist{from{transform:translateX(-18px);} to{transform:translateX(22px);}}
+  .sp-scene.on .sp-smoke circle{animation:spSmoke 2.6s ease-out infinite;}
+  @keyframes spSmoke{0%{transform:translate(0,0) scale(.7); opacity:.6;}
+    100%{transform:translate(38px,-150px) scale(1.8); opacity:0;}}
+  .sp-scene.on .sp-gear{animation:spGear 9s linear infinite;}
+  @keyframes spGear{to{transform:rotate(360deg);}}
+  .sp-scene.on .sp-train{animation:spTrain 2.8s ease-in-out infinite alternate;}
+  @keyframes spTrain{from{transform:translateX(-8px);} to{transform:translateX(10px);}}
+  .sp-scene.on .sp-sat{animation:spSat 5s ease-in-out infinite alternate;}
+  @keyframes spSat{from{transform:translate(0,0) rotate(-4deg);} to{transform:translate(14px,-10px) rotate(5deg);}}
+  .sp-scene.on .sp-aurora{animation:spAurora 5s ease-in-out infinite alternate;}
+  @keyframes spAurora{from{transform:translateX(-30px) scaleY(1);} to{transform:translateX(30px) scaleY(1.08);}}
+  .sp-scene.on .sp-balloon{animation:spBalloon 5s ease-in-out infinite alternate;}
+  @keyframes spBalloon{from{transform:translateY(-8px);} to{transform:translateY(10px);}}
+  .sp-scene.on .sp-plane{animation:spPlane 6s linear infinite;}
+  @keyframes spPlane{0%{transform:translate(-140px,60px); opacity:0;}
+    12%{opacity:.75;} 88%{opacity:.75;} 100%{transform:translate(1150px,-90px); opacity:0;}}
+  .sp-scene.on .sp-win{animation:spTwinkle 2.4s ease-in-out infinite alternate;}
+  @keyframes spTwinkle{from{opacity:.35;} to{opacity:.95;}}
+  .sp-art .sp-sun,.sp-art .sp-gear,.sp-art .sp-sat,.sp-art .sp-smoke circle,
+  .sp-art .sp-aurora,.sp-art .sp-birds,.sp-art .sp-mist,.sp-art .sp-train,.sp-art .sp-plane,.sp-art .sp-balloon{
+    transform-box:fill-box; transform-origin:center;}
   @media (prefers-reduced-motion:reduce){#splash{display:none;}}
+
 /* ===== v3 功能 ===== */
 .quiz-wrap{display:flex; flex-direction:column;}
 .qbtn{appearance:none; font:inherit; font-size:13px; font-weight:600; letter-spacing:.04em;
@@ -639,34 +736,444 @@
 
 <div id="splash" aria-hidden="true">
   <div class="sp-stage">
-    <svg class="sp-grid" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet">
-      <ellipse cx="150" cy="150" rx="30" ry="132"/>
-      <ellipse cx="150" cy="150" rx="62" ry="132"/>
-      <ellipse cx="150" cy="150" rx="94" ry="132"/>
-      <ellipse cx="150" cy="150" rx="126" ry="132"/>
-      <ellipse cx="150" cy="150" rx="132" ry="30"/>
-      <ellipse cx="150" cy="150" rx="132" ry="64"/>
-      <ellipse cx="150" cy="150" rx="132" ry="98"/>
-      <line class="gold" x1="150" y1="18" x2="150" y2="282"/>
-    </svg>
-    <div class="sp-year" id="spYear">前 776</div>
-    <div class="sp-brand"><span style="--i:0">H</span><span style="--i:1">I</span><span style="--i:2">S</span><span style="--i:3">T</span><span style="--i:4">O</span><span style="--i:5">R</span><span style="--i:6">Y</span><span class="slash">/</span><span class="num">365</span></div>
-    <div class="sp-rule"></div>
-    <div class="sp-quote" id="spQuote">
-      <p class="q">历史是人生的导师</p>
-      <p class="a">HISTORIA MAGISTRA VITAE · 西塞罗</p>
+    <div class="sp-scenes">
+
+      <section class="sp-scene sp-s1">
+        <svg class="sp-art" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s1bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050302"/>
+              <stop offset="52%" stop-color="#150c05"/>
+              <stop offset="84%" stop-color="#3a2410"/>
+              <stop offset="100%" stop-color="#070402"/>
+            </linearGradient>
+            <radialGradient id="s1sun" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe6ae" stop-opacity=".95"/>
+              <stop offset="42%" stop-color="#e8a955" stop-opacity=".5"/>
+              <stop offset="100%" stop-color="#7a4b17" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="s1dune" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5a3a17" stop-opacity=".55"/>
+              <stop offset="100%" stop-color="#0b0703"/>
+            </linearGradient>
+            <linearGradient id="s1pyrL" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3c2812"/>
+              <stop offset="100%" stop-color="#0b0703"/>
+            </linearGradient>
+            <linearGradient id="s1pyrR" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1a1108"/>
+              <stop offset="100%" stop-color="#060402"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="1400" fill="url(#s1bg)"/>
+          <g fill="#f6e0ae">
+            <circle cx="90" cy="190" r="1.2" opacity=".4"/>
+            <circle cx="260" cy="120" r="1" opacity=".35"/>
+            <circle cx="430" cy="230" r="1.4" opacity=".45"/>
+            <circle cx="590" cy="130" r="1" opacity=".3"/>
+            <circle cx="840" cy="180" r="1.3" opacity=".4"/>
+            <circle cx="930" cy="290" r="1" opacity=".3"/>
+            <circle cx="300" cy="340" r="1" opacity=".25"/>
+            <circle cx="520" cy="360" r="1.1" opacity=".3"/>
+          </g>
+          <g class="sp-sun">
+            <circle cx="700" cy="430" r="260" fill="url(#s1sun)"/>
+            <circle cx="700" cy="430" r="110" fill="#f6c97c" opacity=".58"/>
+          </g>
+          <g class="sp-birds" fill="none" stroke="#f0cd92" stroke-width="2" stroke-linecap="round" opacity=".5">
+            <path d="M590 560 q11 -11 22 0 q11 -11 22 0"/>
+            <path d="M660 520 q8 -8 16 0 q8 -8 16 0"/>
+            <path d="M720 600 q7 -7 14 0 q7 -7 14 0"/>
+            <path d="M540 500 q6 -6 12 0 q6 -6 12 0"/>
+          </g>
+          <ellipse cx="520" cy="1140" rx="560" ry="170" fill="#d19043" opacity=".10"/>
+          <path d="M0 1180 C 160 1120 310 1210 500 1150 C 690 1090 830 1190 1000 1120 L1000 1400 L0 1400Z" fill="url(#s1dune)"/>
+          <g>
+            <path d="M120 1230 L240 1060 L360 1230Z" fill="url(#s1pyrR)"/>
+            <path d="M270 1230 L430 900 L590 1230Z" fill="url(#s1pyrL)"/>
+            <path d="M430 900 L590 1230 L430 1230Z" fill="#050302" opacity=".42"/>
+            <path d="M530 1230 L640 1010 L750 1230Z" fill="url(#s1pyrR)"/>
+            <path d="M430 900 L590 1230" stroke="#f0c987" stroke-width="1.5" opacity=".22" fill="none"/>
+            <path d="M240 1060 L360 1230" stroke="#f0c987" stroke-width="1.2" opacity=".16" fill="none"/>
+          </g>
+          <g fill="#1b1208" transform="translate(140,0)">
+            <path d="M90 1230 L112 860 L134 1230Z"/>
+            <path d="M112 860 L123 822 L134 1230Z" fill="#2a1d0e"/>
+          </g>
+          <circle cx="252" cy="845" r="7" fill="#ffdf9b" opacity=".45"/>
+          <g fill="#3a2a16" opacity=".55" transform="translate(140,0)">
+            <rect x="116" y="900" width="8" height="3"/><rect x="114" y="945" width="12" height="3"/>
+            <rect x="117" y="990" width="7" height="2"/><rect x="113" y="1040" width="13" height="3"/>
+            <rect x="115" y="1090" width="9" height="2"/>
+          </g>
+          <g fill="#070402" transform="translate(-170,0)">
+            <path d="M950 1280 C 942 1160 934 1060 936 980 L946 980 C 946 1080 952 1170 958 1280Z"/>
+            <path d="M938 986 C 892 946 852 946 817 971 C 862 966 897 981 934 1006Z"/>
+            <path d="M940 986 C 882 996 852 1031 842 1066 C 877 1041 907 1018 942 1008Z"/>
+            <path d="M942 984 C 982 951 1027 946 1062 966 C 1022 964 982 976 948 996Z"/>
+            <path d="M944 986 C 992 996 1027 1026 1042 1061 C 1007 1036 977 1014 942 1004Z"/>
+            <path d="M939 981 C 922 946 922 911 937 881 C 942 921 947 951 947 986Z"/>
+          </g>
+          <path d="M0 1270 C 220 1210 420 1290 620 1250 C 800 1214 900 1260 1000 1240 L1000 1400 L0 1400Z" fill="#060402"/>
+          <path d="M0 1310 C 300 1250 600 1330 1000 1290 L1000 1400 L0 1400Z" fill="#030201"/>
+        </svg>
+        <div class="sp-haze"></div>
+        <div class="sp-cap">
+          <div class="sp-chap">CHAPTER I</div>
+          <div class="sp-name"><span style="animation-delay:.20s">古</span><span style="animation-delay:.32s">代</span></div>
+          <div class="sp-en">ANCIENT WORLD</div>
+          <div class="sp-years">前 3000 — 476</div>
+        </div>
+      </section>
+
+      <section class="sp-scene sp-s2">
+        <svg class="sp-art" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s2bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#02050b"/>
+              <stop offset="55%" stop-color="#0b1526"/>
+              <stop offset="86%" stop-color="#16263f"/>
+              <stop offset="100%" stop-color="#04070e"/>
+            </linearGradient>
+            <radialGradient id="s2moon" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#eaf1ff" stop-opacity=".55"/>
+              <stop offset="45%" stop-color="#9fb8e8" stop-opacity=".18"/>
+              <stop offset="100%" stop-color="#47608a" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="s2wall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#22375a"/>
+              <stop offset="100%" stop-color="#0a1220"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="1400" fill="url(#s2bg)"/>
+          <g fill="#dbe7ff">
+            <circle cx="90" cy="200" r="1.1" opacity=".35"/>
+            <circle cx="190" cy="120" r="1.4" opacity=".45"/>
+            <circle cx="430" cy="160" r="1" opacity=".3"/>
+            <circle cx="540" cy="260" r="1.3" opacity=".4"/>
+            <circle cx="660" cy="120" r="1" opacity=".3"/>
+            <circle cx="800" cy="230" r="1.2" opacity=".35"/>
+            <circle cx="930" cy="160" r="1.5" opacity=".4"/>
+            <circle cx="720" cy="360" r="1" opacity=".25"/>
+            <circle cx="350" cy="300" r="1" opacity=".25"/>
+          </g>
+          <g class="sp-mist" fill="#b9c9ee" opacity=".045">
+            <path d="M-80 640 C 120 580 300 680 500 620 C 700 560 850 640 1080 600 L1080 720 C 850 700 700 760 500 720 C 300 680 120 720 -80 760Z"/>
+          </g>
+          <circle cx="700" cy="360" r="210" fill="url(#s2moon)"/>
+          <circle cx="700" cy="360" r="86" fill="#e8eeff" opacity=".8"/>
+          <g stroke="#0a101c" stroke-width="2" fill="#0a101c" opacity=".75">
+            <path d="M470 430 q10 -12 20 0 q10 -12 20 0"/>
+            <path d="M530 400 q7 -8 14 0 q7 -8 14 0"/>
+            <path d="M420 470 q7 -8 14 0 q7 -8 14 0"/>
+          </g>
+          <path d="M0 1200 C 120 1120 260 1180 400 1120 C 540 1060 620 1140 760 1100 C 880 1065 950 1110 1000 1090 L1000 1400 L0 1400Z" fill="#080d18"/>
+          <g>
+            <rect x="330" y="850" width="330" height="360" fill="url(#s2wall)"/>
+            <g fill="#0d1728">
+              <rect x="330" y="822" width="24" height="32"/>
+              <rect x="374" y="822" width="24" height="32"/>
+              <rect x="418" y="822" width="24" height="32"/>
+              <rect x="462" y="822" width="24" height="32"/>
+              <rect x="506" y="822" width="24" height="32"/>
+              <rect x="550" y="822" width="24" height="32"/>
+              <rect x="594" y="822" width="24" height="32"/>
+              <rect x="636" y="822" width="24" height="32"/>
+            </g>
+            <rect x="270" y="690" width="90" height="520" fill="#16243c"/>
+            <path d="M270 690 L315 610 L360 690Z" fill="#111e33"/>
+            <rect x="635" y="720" width="90" height="490" fill="#16243c"/>
+            <path d="M635 720 L680 640 L725 720Z" fill="#111e33"/>
+            <g stroke="#8f6a3d" stroke-width="2" fill="#7d3a3a">
+              <line x1="315" y1="610" x2="315" y2="560"/>
+              <path d="M315 560 L350 575 L315 590Z"/>
+              <line x1="680" y1="640" x2="680" y2="590"/>
+              <path d="M680 590 L715 605 L680 620Z"/>
+            </g>
+            <g fill="#ffc878" class="sp-win">
+              <rect x="355" y="760" width="14" height="26" opacity=".65"/>
+              <rect x="520" y="760" width="14" height="26" opacity=".5"/>
+              <rect x="300" y="800" width="12" height="24" opacity=".6"/>
+              <rect x="660" y="820" width="12" height="24" opacity=".55"/>
+              <rect x="400" y="980" width="14" height="26" opacity=".5"/>
+              <rect x="560" y="980" width="14" height="26" opacity=".6"/>
+            </g>
+            <path d="M455 1210 L455 1120 Q495 1075 535 1120 L535 1210Z" fill="#04070e"/>
+          </g>
+          <path d="M0 1270 C 180 1210 380 1290 580 1240 C 760 1195 900 1250 1000 1220 L1000 1400 L0 1400Z" fill="#050810"/>
+          <g class="sp-mist" fill="#c9d7f5" opacity=".035">
+            <path d="M-60 1080 C 200 1040 400 1120 620 1080 C 800 1047 920 1090 1060 1060 L1060 1160 L-60 1160Z"/>
+          </g>
+        </svg>
+        <div class="sp-haze"></div>
+        <div class="sp-cap">
+          <div class="sp-chap">CHAPTER II</div>
+          <div class="sp-name"><span style="animation-delay:.20s">中</span><span style="animation-delay:.28s">世</span><span style="animation-delay:.36s">纪</span></div>
+          <div class="sp-en">MEDIEVAL WORLD</div>
+          <div class="sp-years">476 — 1453</div>
+        </div>
+      </section>
+
+      <section class="sp-scene sp-s3">
+        <svg class="sp-art" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s3bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#060301"/>
+              <stop offset="55%" stop-color="#1c0f07"/>
+              <stop offset="86%" stop-color="#42260f"/>
+              <stop offset="100%" stop-color="#040201"/>
+            </linearGradient>
+            <radialGradient id="s3lamp" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffdca6" stop-opacity=".5"/>
+              <stop offset="100%" stop-color="#ff9d4d" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1000" height="1400" fill="url(#s3bg)"/>
+          <g fill="#ffe4b8">
+            <circle cx="120" cy="200" r="1.1" opacity=".3"/>
+            <circle cx="360" cy="160" r="1.3" opacity=".35"/>
+            <circle cx="600" cy="230" r="1" opacity=".28"/>
+            <circle cx="760" cy="150" r="1.4" opacity=".35"/>
+            <circle cx="920" cy="260" r="1" opacity=".25"/>
+          </g>
+          <g transform="translate(690,330)"><g class="sp-balloon">
+            <circle cx="0" cy="0" r="86" fill="#e8a45f" opacity=".07"/>
+            <path d="M0 -58 C 34 -58 48 -30 48 0 C 48 26 28 42 12 56 L -12 56 C -28 42 -48 26 -48 0 C -48 -30 -34 -58 0 -58Z" fill="#35220f"/>
+            <path d="M0 -58 C 22 -58 34 -34 34 -6 C 34 18 20 38 8 54 L -2 54 C -18 30 -34 10 -34 -8 C -34 -36 -20 -58 0 -58Z" fill="#65401d" opacity=".7"/>
+            <path d="M-20 56 L -14 74 L 14 74 L 20 56Z" fill="#2a1a0c"/>
+            <path d="M-16 58 L -10 72 M 16 58 L 10 72" stroke="#8a6338" stroke-width="1" opacity=".6"/>
+            <circle cx="0" cy="66" r="16" fill="#ffb066" opacity=".2"/>
+            <circle cx="0" cy="66" r="5" fill="#ffcf8a" opacity=".65"/>
+          </g></g>
+          <path d="M0 900 C 250 840 480 940 700 880 C 850 840 940 880 1000 860 L1000 1000 C 850 980 760 1020 560 980 C 330 935 160 1000 0 980Z" fill="#ffb066" opacity=".06"/>
+          <g fill="none" stroke="#f4c58d" stroke-width="1.2" opacity=".2">
+            <path d="M0 760 Q 250 850 500 780 T 1000 800"/>
+            <path d="M0 810 Q 250 900 500 830 T 1000 850"/>
+          </g>
+          <g stroke="#24170c" stroke-width="5" opacity=".8" transform="translate(150,0)">
+            <line x1="120" y1="760" x2="120" y2="1230"/>
+            <line x1="380" y1="800" x2="380" y2="1230"/>
+            <line x1="640" y1="820" x2="640" y2="1230"/>
+            <line x1="900" y1="790" x2="900" y2="1230"/>
+          </g>
+          <g fill="#1d130b" transform="translate(150,0)">
+            <rect x="40" y="1040" width="180" height="200"/>
+            <path d="M40 1040 L90 990 L140 1040 L190 990 L220 1040Z"/>
+            <rect x="210" y="980" width="90" height="260"/>
+            <rect x="330" y="1080" width="140" height="160"/>
+          </g>
+          <g fill="#ffd08a" opacity=".9" transform="translate(150,0)">
+            <rect x="70" y="1090" width="10" height="16"/><rect x="100" y="1090" width="10" height="16"/>
+            <rect x="150" y="1140" width="10" height="16"/><rect x="180" y="1140" width="10" height="16"/>
+            <rect x="230" y="1050" width="9" height="14"/><rect x="255" y="1050" width="9" height="14"/>
+            <rect x="350" y="1120" width="10" height="16"/><rect x="380" y="1120" width="10" height="16"/>
+            <rect x="410" y="1120" width="10" height="16"/>
+          </g>
+          <g fill="#2a1b0e" transform="translate(150,0)">
+            <rect x="105" y="880" width="30" height="180"/>
+            <rect x="185" y="840" width="26" height="220"/>
+            <rect x="250" y="900" width="34" height="160"/>
+          </g>
+          <g class="sp-smoke" fill="#f5bd85" opacity=".6" transform="translate(150,0)">
+            <circle cx="120" cy="860" r="20" style="animation-delay:-.4s"/>
+            <circle cx="200" cy="820" r="24" style="animation-delay:-1.2s"/>
+            <circle cx="270" cy="880" r="18" style="animation-delay:-2s"/>
+          </g>
+          <g transform="translate(70,0)">
+            <rect x="430" y="820" width="110" height="420" fill="#1a1109"/>
+            <path d="M430 820 L485 700 L540 820Z" fill="#2c1b0d"/>
+            <rect x="456" y="690" width="58" height="30" fill="#1a1109"/>
+            <path d="M470 690 L485 630 L500 690Z" fill="#2c1b0d"/>
+            <circle cx="485" cy="900" r="34" fill="#f5d9a4" opacity=".28"/>
+            <circle cx="485" cy="900" r="34" fill="none" stroke="#f5d9a4" stroke-width="2" opacity=".5"/>
+            <g stroke="#f5d9a4" stroke-width="2" opacity=".6">
+              <line x1="485" y1="900" x2="485" y2="878"/>
+              <line x1="485" y1="900" x2="500" y2="910"/>
+            </g>
+          </g>
+          <g>
+            <rect x="560" y="1110" width="440" height="18" fill="#21130b"/>
+            <rect x="600" y="1128" width="20" height="102" fill="#150d08"/>
+            <rect x="760" y="1128" width="20" height="102" fill="#150d08"/>
+            <rect x="920" y="1128" width="20" height="102" fill="#150d08"/>
+            <path d="M620 1230 Q 690 1150 740 1230Z" fill="#0b0704"/>
+            <path d="M780 1230 Q 850 1150 900 1230Z" fill="#0b0704"/>
+          </g>
+          <g class="sp-train">
+            <rect x="625" y="1050" width="120" height="60" fill="#2a1a0e"/>
+            <rect x="745" y="1030" width="54" height="80" fill="#21140b"/>
+            <rect x="760" y="1042" width="24" height="24" fill="#e8b26f" opacity=".4"/>
+            <rect x="645" y="1000" width="18" height="52" fill="#1f140c"/>
+            <circle cx="645" cy="1110" r="18" fill="#0c0805" stroke="#8a6338" stroke-width="2"/>
+            <circle cx="705" cy="1110" r="18" fill="#0c0805" stroke="#8a6338" stroke-width="2"/>
+            <circle cx="760" cy="1110" r="18" fill="#0c0805" stroke="#8a6338" stroke-width="2"/>
+          </g>
+          <g class="sp-smoke" fill="#f0cfaa" opacity=".42">
+            <circle cx="665" cy="985" r="16" style="animation-delay:-.2s"/>
+            <circle cx="690" cy="950" r="22" style="animation-delay:-1s"/>
+          </g>
+          <path d="M620 1070 L505 1015 L505 1135Z" fill="#ffd08a" opacity=".11"/>
+          <circle cx="625" cy="1082" r="46" fill="#ffd08a" opacity=".24"/>
+          <g transform="translate(150,0)"><g class="sp-gear" fill="none" stroke="#2b1c0e" stroke-width="24" opacity=".8">
+            <circle cx="90" cy="1240" r="74" stroke-dasharray="22 14"/>
+            <circle cx="90" cy="1240" r="46" stroke-width="6"/>
+          </g></g>
+          <path d="M0 1290 C 220 1230 440 1310 660 1270 C 830 1240 940 1280 1000 1260 L1000 1400 L0 1400Z" fill="#040201"/>
+          <g fill="#f5d9a4">
+            <circle cx="520" cy="1050" r="2" opacity=".3"/>
+            <circle cx="570" cy="1180" r="2" opacity=".25"/>
+            <circle cx="880" cy="1220" r="2" opacity=".2"/>
+          </g>
+        </svg>
+        <div class="sp-haze"></div>
+        <div class="sp-cap">
+          <div class="sp-chap">CHAPTER III</div>
+          <div class="sp-name"><span style="animation-delay:.20s">近</span><span style="animation-delay:.32s">代</span></div>
+          <div class="sp-en">EARLY MODERN</div>
+          <div class="sp-years">1453 — 1914</div>
+        </div>
+      </section>
+
+      <section class="sp-scene sp-s4">
+        <svg class="sp-art" viewBox="0 0 1000 1400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="s4bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#02040a"/>
+              <stop offset="55%" stop-color="#071724"/>
+              <stop offset="86%" stop-color="#0b2634"/>
+              <stop offset="100%" stop-color="#02050a"/>
+            </linearGradient>
+            <pattern id="s4win" width="26" height="36" patternUnits="userSpaceOnUse">
+              <rect width="26" height="36" fill="#08131f"/>
+              <rect x="7" y="9" width="8" height="12" fill="#7de4ff" opacity=".68"/>
+            </pattern>
+            <pattern id="s4winw" width="26" height="36" patternUnits="userSpaceOnUse">
+              <rect width="26" height="36" fill="#0a1420"/>
+              <rect x="7" y="9" width="8" height="12" fill="#ffd38a" opacity=".62"/>
+            </pattern>
+            <linearGradient id="s4aur" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#2fdccb" stop-opacity="0"/>
+              <stop offset="45%" stop-color="#2fdccb" stop-opacity=".20"/>
+              <stop offset="100%" stop-color="#a273f2" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="s4ground" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#08131f"/>
+              <stop offset="100%" stop-color="#02050a"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="1400" fill="url(#s4bg)"/>
+          <g fill="#d9f5ff">
+            <circle cx="110" cy="180" r="1.1" opacity=".35"/>
+            <circle cx="310" cy="130" r="1.3" opacity=".35"/>
+            <circle cx="470" cy="240" r="1" opacity=".28"/>
+            <circle cx="600" cy="160" r="1.3" opacity=".32"/>
+            <circle cx="900" cy="220" r="1.1" opacity=".3"/>
+            <circle cx="950" cy="420" r="1" opacity=".25"/>
+          </g>
+          <g class="sp-aurora">
+            <path d="M-100 520 C 180 380 360 620 620 460 C 800 350 950 470 1100 400 L1100 620 C 900 650 760 520 600 590 C 380 690 160 520 -100 680Z" fill="url(#s4aur)" opacity=".85"/>
+          </g>
+          <g fill="none" stroke="#7fe4ff" stroke-width="1" opacity=".16">
+            <ellipse cx="700" cy="300" rx="220" ry="90" transform="rotate(-18 700 300)"/>
+            <ellipse cx="700" cy="300" rx="330" ry="140" transform="rotate(-18 700 300)"/>
+          </g>
+          <g class="sp-sat">
+            <rect x="695" y="270" width="30" height="26" rx="4" fill="#b8f0ff"/>
+            <rect x="640" y="276" width="50" height="14" fill="#2f6f8f"/>
+            <rect x="730" y="276" width="50" height="14" fill="#2f6f8f"/>
+            <line x1="710" y1="270" x2="710" y2="245" stroke="#b8f0ff" stroke-width="2"/>
+            <circle cx="710" cy="240" r="5" fill="#b8f0ff"/>
+          </g>
+          <g class="sp-plane" fill="#c8f2ff" opacity=".7">
+            <path d="M300 520 L420 500 L470 510 L420 520 L360 545 L345 535 L380 515 Z"/>
+          </g>
+          <g fill="none" stroke="#7fe4ff" stroke-width="1.2" opacity=".22">
+            <path d="M530 790 q -40 -80 0 -160"/>
+            <path d="M530 790 q -80 -120 0 -240"/>
+            <path d="M530 790 q -120 -160 0 -320"/>
+          </g>
+          <g stroke="#7fe4ff" opacity=".1">
+            <path d="M0 1080 H1000 M0 1120 H1000 M0 1160 H1000 M0 1200 H1000"/>
+            <path d="M500 980 L0 1320 M500 980 L1000 1320 M500 980 L180 1360 M500 980 L820 1360"/>
+          </g>
+          <g>
+            <rect x="60" y="1050" width="120" height="200" fill="#07111c"/>
+            <rect x="200" y="980" width="90" height="270" fill="#07111c"/>
+            <rect x="700" y="1010" width="110" height="240" fill="#07111c"/>
+            <rect x="950" y="1060" width="100" height="190" fill="#07111c"/>
+            <rect x="110" y="1000" width="100" height="250" fill="url(#s4win)"/>
+            <rect x="230" y="920" width="80" height="330" fill="url(#s4winw)"/>
+            <rect x="330" y="1040" width="120" height="210" fill="url(#s4win)"/>
+            <rect x="470" y="780" width="90" height="470" fill="url(#s4win)"/>
+            <rect x="570" y="960" width="100" height="290" fill="url(#s4win)"/>
+            <rect x="680" y="860" width="80" height="390" fill="url(#s4winw)"/>
+            <rect x="770" y="1020" width="130" height="230" fill="url(#s4win)"/>
+            <rect x="910" y="940" width="80" height="310" fill="url(#s4win)"/>
+            <line x1="515" y1="780" x2="515" y2="690" stroke="#7fe4ff" stroke-width="2" opacity=".5"/>
+            <line x1="720" y1="860" x2="720" y2="790" stroke="#7fe4ff" stroke-width="2" opacity=".4"/>
+            <circle cx="515" cy="686" r="4" fill="#b8f0ff" opacity=".7"/>
+            <circle cx="720" cy="786" r="3" fill="#b8f0ff" opacity=".6"/>
+            <g fill="#b8f0ff" class="sp-win">
+              <rect x="486" y="840" width="6" height="10" opacity=".6"/>
+              <rect x="560" y="900" width="5" height="8" opacity=".5"/>
+              <rect x="890" y="1010" width="6" height="10" opacity=".55"/>
+              <rect x="340" y="1080" width="5" height="8" opacity=".5"/>
+            </g>
+            <path d="M330 1040 L390 1006 L450 1040Z" fill="#0a1624"/>
+            <path d="M570 960 L620 930 L670 960Z" fill="#0a1624"/>
+            <path d="M770 1020 L835 982 L900 1020Z" fill="#0a1624"/>
+          </g>
+          <ellipse cx="520" cy="1240" rx="540" ry="120" fill="#2fdccb" opacity=".055"/>
+          <path d="M0 1290 C 200 1260 400 1310 620 1280 C 800 1256 920 1300 1000 1270 L1000 1400 L0 1400Z" fill="url(#s4ground)"/>
+          <g stroke="#5fe4ff" stroke-width="2" opacity=".22" stroke-linecap="round">
+            <path d="M80 1330 H280"/>
+            <path d="M400 1300 H540"/>
+            <path d="M650 1340 H860"/>
+            <path d="M900 1310 H980"/>
+          </g>
+        </svg>
+        <div class="sp-haze"></div>
+        <div class="sp-cap">
+          <div class="sp-chap">CHAPTER IV</div>
+          <div class="sp-name"><span style="animation-delay:.20s">现</span><span style="animation-delay:.32s">代</span></div>
+          <div class="sp-en">MODERN WORLD</div>
+          <div class="sp-years">1914 — 2026</div>
+        </div>
+      </section>
+
     </div>
-    <div class="sp-sub" id="spSub">MMXXVI · DEC 05 · 十二月五日 · 5 DÉCEMBRE</div>
-    <div class="sp-load">
-      <div class="sp-loadlbl">ARCHIVE · 365 DAYS</div>
-      <div class="sp-loadrow">
-        <div class="sp-bar"><i id="spBar"></i></div>
-        <div class="sp-pct" id="spPct">000</div>
+    <div class="sp-scrim"></div>
+    <canvas id="spDust" aria-hidden="true"></canvas>
+    <div class="sp-sweep"></div>
+    <div class="sp-top">
+      <div class="sp-brandmini">HISTORY<i>/</i>365</div>
+      <div><b id="spCount">01 / 04</b></div>
+    </div>
+    <div class="sp-hud">
+      <div class="sp-dots">
+        <div class="sp-dot"><i></i><b>古 代</b></div>
+        <div class="sp-dot"><i></i><b>中世纪</b></div>
+        <div class="sp-dot"><i></i><b>近 代</b></div>
+        <div class="sp-dot"><i></i><b>现 代</b></div>
       </div>
     </div>
+    <div class="sp-skip">轻触跳过</div>
+    <section class="sp-final">
+      <div class="sp-icon-wrap">
+        <svg class="sp-rings" viewBox="0 0 240 240" aria-hidden="true">
+          <circle class="r1" cx="120" cy="120" r="110"/>
+          <circle class="r3" cx="120" cy="120" r="92"/>
+          <circle class="r2" cx="120" cy="120" r="132"/>
+        </svg>
+        <img class="sp-icon" src="icon-512.png" alt="HISTORY / 365">
+      </div>
+      <div class="sp-final-rule"></div>
+      <div class="sp-final-brand">HISTORY <i>/</i> 365</div>
+      <div class="sp-final-sub">历史上的今天 · 365 天</div>
+    </section>
   </div>
-  <div class="sp-skip">点按跳过</div>
 </div>
+<noscript><style>#splash{display:none}</style></noscript>
 
 <div class="app">
 
@@ -2754,70 +3261,114 @@ window.addEventListener("resize", () => { if (document.getElementById("globeMap"
   var el=document.getElementById('splash'); if(!el) return;
   var qs=null; try{qs=new URLSearchParams(location.search).get('splash');}catch(e){}
   var reduce=false; try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
-  var seen=null; try{seen=sessionStorage.getItem('h365_splash');}catch(e){}
+  var KEY='h365_splash_v3';
+  var seen=null; try{seen=sessionStorage.getItem(KEY);}catch(e){}
   if(qs==='0'||(qs!=='1'&&(seen||reduce))){ el.remove(); return; }
 
-  var QUOTES=[
-    {q:'究天人之际，通古今之变', a:'史记 · 司马迁'},
-    {q:'历史是永恒的财富', a:'KTEMA ES AEI · 修昔底德'},
-    {q:'历史是人生的导师', a:'HISTORIA MAGISTRA VITAE · 西塞罗'},
-    {q:'读史使人明智', a:'HISTORIES MAKE MEN WISE · 培根'},
-    {q:'欲知大道，必先为史', a:'龚自珍 · 古史钩沉论'},
-    {q:'一切真历史都是当代史', a:'OGNI STORIA È CONTEMPORANEA · 克罗齐'}
-  ];
-  var qi=0;
-  try{
-    var st=localStorage.getItem('h365_quote');
-    qi = st===null ? Math.floor(Math.random()*QUOTES.length) : (parseInt(st,10)||0)%QUOTES.length;
-    localStorage.setItem('h365_quote', String((qi+1)%QUOTES.length));
-  }catch(e){ qi=Math.floor(Math.random()*QUOTES.length); }
-  var qEl=el.querySelector('.sp-quote .q'), aEl=el.querySelector('.sp-quote .a');
-  if(qEl&&aEl){ qEl.textContent=QUOTES[qi].q; aEl.textContent=QUOTES[qi].a; }
+  var chapters=Array.prototype.slice.call(el.querySelectorAll('.sp-scene'));
+  var dots=Array.prototype.slice.call(el.querySelectorAll('.sp-dot'));
+  var finalEl=el.querySelector('.sp-final');
+  var count=el.querySelector('#spCount');
+  var sweep=el.querySelector('.sp-sweep');
+  var hud=el.querySelector('.sp-hud');
+  var top=el.querySelector('.sp-top');
+  var skip=el.querySelector('.sp-skip');
+  var timers=[], done=false, raf=0;
+  var STEP=1700, TOTAL=chapters.length*STEP, FINAL_HOLD=2000;
+  var htmlEl=document.documentElement, prevOverflow=htmlEl.style.overflow;
+  htmlEl.style.overflow='hidden';
 
-  var ROMAN=function(n){var m=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']],s='';for(var i=0;i<m.length;i++){while(n>=m[i][0]){s+=m[i][1];n-=m[i][0];}}return s;};
-  var EN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-  var FR=['JANV','FÉVR','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEPT','OCT','NOV','DÉC'];
-  var ZM=['一','二','三','四','五','六','七','八','九','十','十一','十二'];
-  var ZD=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二','二十三','二十四','二十五','二十六','二十七','二十八','二十九','三十','三十一'];
-  var d=new Date(), mm=d.getMonth(), dd=d.getDate(), y=d.getFullYear();
-  var sub=document.getElementById('spSub');
-  if(sub) sub.textContent=ROMAN(y)+' · '+EN[mm]+' '+('0'+dd).slice(-2)+' · '+ZM[mm]+'月'+ZD[dd-1]+'日 · '+dd+' '+FR[mm];
-
-  var year=document.getElementById('spYear');
-  var from=-776, to=y, dur=1250, t0=0;
-  function tick(t){
-    if(!t0) t0=t;
-    var p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
-    var v=Math.round(from+(to-from)*e);
-    if(year) year.textContent=(v<0?'前 '+(-v):String(v));
-    if(p<1) requestAnimationFrame(tick);
+  function later(fn, ms){
+    var id=setTimeout(function(){ if(!done) fn(); }, ms);
+    timers.push(id); return id;
   }
-  requestAnimationFrame(tick);
-
-  var bar=document.getElementById('spBar'), pct=document.getElementById('spPct');
-  var p0=0, PDUR=3600;
-  function prog(t){
-    if(!p0) p0=t;
-    var p=Math.min(1,(t-p0)/PDUR), e;
-    if(p<0.55) e=p/0.55*0.62;
-    else if(p<0.86) e=0.62+(p-0.55)/0.31*0.22;
-    else e=0.84+(p-0.86)/0.14*0.16;
-    var v=Math.round(e*100);
-    if(bar) bar.style.width=v+'%';
-    if(pct) pct.textContent=('00'+v).slice(-3);
-    if(p<1) requestAnimationFrame(prog);
+  function ping(){
+    if(!sweep) return;
+    sweep.classList.remove('run'); void sweep.offsetWidth; sweep.classList.add('run');
   }
-  setTimeout(function(){ requestAnimationFrame(prog); }, 2700);
-  var done=false;
+  function setActive(i){
+    chapters.forEach(function(s,k){ s.classList.toggle('on', k===i); });
+    dots.forEach(function(d,k){ d.classList.toggle('on', k===i); });
+    if(count) count.textContent=('0'+(i+1)).slice(-2)+' / 0'+chapters.length;
+    era=i;
+    try{ el.style.setProperty('--sweep', SWEEPS[i]||SWEEPS[0]); el.style.setProperty('--tone', TONES[i]||TONES[0]); }catch(e){}
+    ping();
+  }
+  function showFinal(){
+    chapters.forEach(function(s){ s.classList.remove('on'); });
+    dots.forEach(function(d){ d.classList.remove('on'); });
+    if(count) count.textContent='';
+    if(hud) hud.classList.add('sp-hide');
+    if(top) top.classList.add('sp-hide');
+    if(skip) skip.textContent='轻触进入';
+    if(finalEl) finalEl.classList.add('on');
+    ping();
+    later(finish, FINAL_HOLD);
+  }
   function finish(){
-    if(done) return; done=true;
+    if(done) return;
+    done=true;
+    timers.forEach(clearTimeout);
+    if(raf) cancelAnimationFrame(raf);
+    try{ sessionStorage.setItem(KEY,'1'); }catch(e){}
     el.classList.add('done');
-    try{sessionStorage.setItem('h365_splash','1');}catch(e){}
-    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },520);
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); htmlEl.style.overflow=prevOverflow; }, 560);
   }
-  var timer=setTimeout(finish,6700);
-  el.addEventListener('pointerdown',function(){clearTimeout(timer);finish();});
-  document.addEventListener('keydown',function(){clearTimeout(timer);finish();},{once:true});
+
+  /* 浮动尘埃：每章换色，增强镜头感 */
+  var cv=document.getElementById('spDust');
+  var ctx=cv&&cv.getContext?cv.getContext('2d'):null;
+  var parts=[], w=0, h=0, dpr=1, lastT=0, era=0;
+  var COLORS=[[227,181,107],[159,184,232],[240,161,90],[111,224,245]];
+  var SWEEPS=['rgba(240,200,130,.24)','rgba(190,210,255,.22)','rgba(255,190,130,.24)','rgba(140,235,255,.22)'];
+  var TONES=['#e3b56b','#9fb8e8','#f0a15a','#6fe0f5'];
+  function sizeCanvas(){
+    if(!cv) return;
+    dpr=Math.min(2, window.devicePixelRatio||1);
+    w=cv.clientWidth; h=cv.clientHeight;
+    cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+    if(ctx) ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function seed(){
+    parts=[]; if(!ctx) return;
+    var n=w<520?26:40;
+    for(var i=0;i<n;i++){
+      parts.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.4,
+        vy:-(Math.random()*.38+.12),vx:(Math.random()-.5)*.2,
+        a:Math.random()*.45+.15,tw:Math.random()*Math.PI*2,ts:Math.random()*.7+.3});
+    }
+  }
+  function draw(t){
+    raf=0;
+    if(!ctx) return;
+    var dt=Math.min(48,t-(lastT||t)); lastT=t;
+    ctx.clearRect(0,0,w,h);
+    var c=COLORS[era]||COLORS[0];
+    for(var i=0;i<parts.length;i++){
+      var p=parts[i];
+      p.y-=p.vy*dt*.055; p.x+=p.vx*dt*.055; p.tw+=p.ts*dt*.0018;
+      if(p.y<-8){ p.y=h+8; p.x=Math.random()*w; }
+      if(p.x<-8) p.x=w+8; else if(p.x>w+8) p.x=-8;
+      var al=p.a*(.55+.45*Math.sin(p.tw));
+      if(al<0) al=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al.toFixed(3)+')';
+      ctx.fill();
+    }
+    if(!done) raf=requestAnimationFrame(draw);
+  }
+
+  sizeCanvas(); seed();
+  requestAnimationFrame(function(){ setActive(0); if(ctx) raf=requestAnimationFrame(draw); });
+  for(var i=1;i<chapters.length;i++){
+    (function(k){ later(function(){ setActive(k); },k*STEP); })(i);
+  }
+  later(showFinal,TOTAL);
+  later(finish,TOTAL+FINAL_HOLD+600); /* 兜底 */
+
+  window.addEventListener('resize',function(){ sizeCanvas(); seed(); },{passive:true});
+  el.addEventListener('pointerdown',function(){ finish(); });
+  document.addEventListener('keydown',function(){ finish(); },{once:true});
 })();
 </script>
 
