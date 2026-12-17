@@ -527,6 +527,15 @@
 .qprog{display:flex; gap:5px; margin:2px 0 16px;}
 .qprog i{flex:1; height:3px; border-radius:2px; background:rgba(120,160,255,.16);}
 .qprog i.ok{background:var(--cyan); box-shadow:0 0 8px rgba(47,220,203,.4);}
+.qstat{display:flex; align-items:center; gap:10px; margin:2px 0 16px;
+  font-family:var(--mono); font-size:10px; letter-spacing:.06em; color:var(--muted);}
+.qstat b{color:var(--fg2); font-weight:600;}
+.qstat .qrec{margin-left:auto; color:#d6c08a;}
+.qrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.qstop{appearance:none; font:inherit; font-size:11px; color:var(--muted);
+  background:transparent; border:1px solid var(--line); border-radius:9px;
+  padding:9px 14px; cursor:pointer; margin-top:14px;}
+.qstop:active{background:rgba(120,160,255,.08);}
 .qtext{font-size:15px; line-height:1.75; color:var(--fg); margin-bottom:16px;}
 .qopts{display:flex; flex-direction:column; gap:8px;}
 .qopt{appearance:none; font:inherit; font-size:13px; line-height:1.5; text-align:left;
@@ -758,7 +767,7 @@
         </button>
         <button class="hcard" data-go="quiz">
           <span class="hic">✎</span><b>每日一题</b>
-          <em>5 题 · 连续打卡</em>
+          <em>无限挑战 · 最高纪录</em>
           <span class="hnum" id="cardQuiz"></span>
         </button>
         <button class="hcard" data-go="theme">
@@ -820,11 +829,14 @@
       <div class="hub-body">
         <div id="quizIntro" class="qintro"></div>
         <div id="quizBox" class="quiz-wrap" hidden>
-          <div class="qprog" id="quizProg"></div>
+          <div class="qstat" id="quizProg"></div>
           <div class="qtext" id="quizQ"></div>
           <div class="qopts" id="quizOpts"></div>
           <div class="qnote" id="quizNote" hidden></div>
-          <button class="qbtn" id="quizNext" hidden>下一题</button>
+          <div class="qrow">
+            <button class="qbtn" id="quizNext" hidden>下一题</button>
+            <button class="qstop" id="quizStop" type="button">结束本轮</button>
+          </div>
         </div>
         <div id="quizDone" class="qdone" hidden></div>
       </div>
@@ -1635,29 +1647,16 @@ async function load(){
 
 /* ===== v3：每日一题 / 专题主线 / 你出生那天 ===== */
 
-/* ---------- 每日一题 ---------- */
+/* ---------- 每日一题（无限挑战） ---------- */
 const QZ_KEY = "h365_quiz_v1";
 function qzTodayKey(){
   const d = new Date();
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 }
-function qzTodayMD(){
-  const d = new Date();
-  return pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-}
 function qzYesterdayKey(){
   const d = new Date();
   d.setDate(d.getDate() - 1);
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-}
-function qzHash(s){
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-function qzRand(seed){
-  let s = (seed || 1) >>> 0;
-  return function(){ s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 function qzShuffle(a, rnd){
   for (let i = a.length - 1; i > 0; i--){
@@ -1667,89 +1666,117 @@ function qzShuffle(a, rnd){
   return a;
 }
 function qzMeta(){
-  try { return JSON.parse(localStorage.getItem(QZ_KEY) || "{}") || {}; } catch(e){ return {}; }
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(QZ_KEY) || "{}") || {}; } catch(e){ m = {}; }
+  ["runTotal","runRight","runWrong","bestTotal","bestRight","bestWrong"].forEach(k => {
+    if (typeof m[k] !== "number") m[k] = 0;
+  });
+  return m;
 }
 function qzSaveMeta(m){
   try { localStorage.setItem(QZ_KEY, JSON.stringify(m)); } catch(e){}
 }
-
-let QZ = null, qzIdx = 0, qzScore = 0, qzLocked = false;
-
-async function qzBuild(){
-  const idx = await ensureIndex();
-  const md = qzTodayMD();
-  let pool = idx.filter(r => r && r[0] === md && r[2]);
-  if (pool.length < 6) pool = idx.filter(r => r && r[2]);
-  const rnd = qzRand(qzHash(md + "|" + qzTodayKey()));
-  const used = {};
-  const take = () => {
-    for (let i = 0; i < 80; i++){
-      const r = pool[Math.floor(rnd() * pool.length)];
-      if (!r) continue;
-      const k = r[2] + "|" + r[1];
-      if (!used[k]){ used[k] = 1; return r; }
-    }
-    return pool[Math.floor(rnd() * pool.length)];
-  };
-  const qs = [];
-  /* 年份题 ×2 */
-  for (let i = 0; i < 2; i++){
-    const r = take();
-    if (!r) break;
-    const opts = [r[1]];
-    let guard = 0;
-    while (opts.length < 4 && guard++ < 300){
-      const o = pool[Math.floor(rnd() * pool.length)];
-      if (o && Math.abs(o[1] - r[1]) > 1 && opts.indexOf(o[1]) < 0) opts.push(o[1]);
-    }
-    if (opts.length < 2) continue;
-    qs.push({
-      q: "「" + r[2] + "」发生在哪一年？",
-      opts: qzShuffle(opts.map(v => ({ v: String(v), t: fmtYearStr(v) })), rnd),
-      a: String(r[1]),
-      note: r[6] || r[2]
-    });
+function qzMarkDay(m){
+  const today = qzTodayKey();
+  if (m.last !== today){
+    m.streak = (m.last === qzYesterdayKey()) ? (m.streak || 0) + 1 : 1;
+    m.last = today;
   }
-  /* 大洲题 ×2 */
-  for (let i = 0; i < 2; i++){
-    const r = take();
-    if (!r || !r[4]) continue;
-    const set = [r[4]];
-    for (let k = 0; k < pool.length && set.length < 4; k++){
-      const rr = pool[Math.floor(rnd() * pool.length)];
-      if (rr && rr[4] && set.indexOf(rr[4]) < 0) set.push(rr[4]);
-    }
-    qs.push({
-      q: "「" + r[2] + "」发生在哪个大洲？",
-      opts: qzShuffle(set.map(v => ({ v: v, t: v })), rnd),
-      a: r[4],
-      note: r[6] || r[2]
-    });
-  }
-  /* 先来后到 ×1 */
-  const a = take(), b = take();
-  if (a && b && a[1] !== b[1] && a[2] !== b[2]){
-    const early = a[1] < b[1] ? a : b;
-    const late = a[1] < b[1] ? b : a;
-    qs.push({
-      q: "下面两件事，哪一件更早发生？",
-      opts: qzShuffle([
-        { v: early[2], t: early[2] },
-        { v: late[2], t: late[2] }
-      ], rnd),
-      a: early[2],
-      note: "「" + early[2] + "」" + fmtYearStr(early[1]) + "，早于「" + late[2] + "」" + fmtYearStr(late[1]) + "。"
-    });
-  }
-  return qs.slice(0, 5);
+  m.best = Math.max(m.best || 0, m.streak || 0);
 }
 
+let QZ = null, QZ_POOL = null, qzLocked = false, qzRecent = {};
+
+async function qzEnsurePool(){
+  if (QZ_POOL && QZ_POOL.length) return QZ_POOL;
+  const idx = await ensureIndex();
+  QZ_POOL = (idx || []).filter(r => r && r[2] && typeof r[1] === "number");
+  return QZ_POOL;
+}
+function qzPick(pool){
+  for (let i = 0; i < 120; i++){
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    if (!r) continue;
+    const k = r[2] + "|" + r[1];
+    if (!qzRecent[k]){ qzRecent[k] = 1; return r; }
+  }
+  qzRecent = {};
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function qzMakeYear(pool){
+  const r = qzPick(pool);
+  if (!r) return null;
+  const opts = [r[1]];
+  let guard = 0;
+  while (opts.length < 4 && guard++ < 400){
+    const o = pool[Math.floor(Math.random() * pool.length)];
+    if (o && Math.abs(o[1] - r[1]) > 1 && opts.indexOf(o[1]) < 0) opts.push(o[1]);
+  }
+  if (opts.length < 2) return null;
+  return {
+    q: "「" + r[2] + "」发生在哪一年？",
+    opts: qzShuffle(opts.map(v => ({ v: String(v), t: fmtYearStr(v) })), Math.random),
+    a: String(r[1]),
+    note: r[6] || r[2]
+  };
+}
+function qzMakeContinent(pool){
+  const r = qzPick(pool);
+  if (!r || !r[4]) return null;
+  const set = [r[4]];
+  let guard = 0;
+  while (set.length < 4 && guard++ < 400){
+    const o = pool[Math.floor(Math.random() * pool.length)];
+    if (o && o[4] && set.indexOf(o[4]) < 0) set.push(o[4]);
+  }
+  if (set.length < 2) return null;
+  return {
+    q: "「" + r[2] + "」发生在哪个大洲？",
+    opts: qzShuffle(set.map(v => ({ v: v, t: v })), Math.random),
+    a: r[4],
+    note: r[6] || r[2]
+  };
+}
+function qzMakeOrder(pool){
+  const a = qzPick(pool), b = qzPick(pool);
+  if (!a || !b || a[1] === b[1] || a[2] === b[2]) return null;
+  const early = a[1] < b[1] ? a : b;
+  const late = a[1] < b[1] ? b : a;
+  return {
+    q: "下面两件事，哪一件更早发生？",
+    opts: qzShuffle([
+      { v: early[2], t: early[2] },
+      { v: late[2], t: late[2] }
+    ], Math.random),
+    a: early[2],
+    note: "「" + early[2] + "」" + fmtYearStr(early[1]) + "，早于「" + late[2] + "」" + fmtYearStr(late[1]) + "。"
+  };
+}
+function qzNextQuestion(){
+  const pool = QZ_POOL || [];
+  if (!pool.length) return null;
+  const spin = Math.random();
+  const seq = spin < 0.4 ? [qzMakeYear, qzMakeContinent, qzMakeOrder]
+            : spin < 0.8 ? [qzMakeContinent, qzMakeYear, qzMakeOrder]
+            : [qzMakeOrder, qzMakeYear, qzMakeContinent];
+  for (let i = 0; i < seq.length; i++){
+    const q = seq[i](pool);
+    if (q) return q;
+  }
+  return null;
+}
+function qzStatHTML(m){
+  return '<span>本轮 <b>' + m.runTotal + '</b> 题</span>' +
+    '<span>对 <b>' + m.runRight + '</b></span>' +
+    '<span>错 <b>' + m.runWrong + '</b></span>' +
+    '<span class="qrec">最高 <b>' + m.bestTotal + '</b></span>';
+}
 function qzSyncCard(){
   const m = qzMeta();
   const c = document.getElementById("cardQuiz");
-  if (c) c.textContent = m.streak ? m.streak + " 天" : "";
+  if (c) c.textContent = m.bestTotal ? "最高 " + m.bestTotal : "";
   const s = document.getElementById("quizStreak");
-  if (s) s.textContent = m.streak ? "连续 " + m.streak + " 天" : "";
+  if (s) s.textContent = m.bestTotal ? "最高纪录 " + m.bestTotal + " 题" : "";
 }
 
 async function qzShow(){
@@ -1757,14 +1784,14 @@ async function qzShow(){
   const intro = document.getElementById("quizIntro");
   const box = document.getElementById("quizBox");
   const done = document.getElementById("quizDone");
-  if (!QZ){
-    intro.hidden = false;
-    box.hidden = true;
-    done.hidden = true;
+  intro.hidden = false;
+  box.hidden = true;
+  done.hidden = true;
+  const stop = document.getElementById("quizStop");
+  if (stop) stop.onclick = qzFinish;
+  if (!QZ_POOL || !QZ_POOL.length){
     intro.innerHTML = '<div class="qbig">…</div><p class="qsub">出题中</p>';
-    try { QZ = await qzBuild(); } catch(e){ QZ = []; }
-    qzPaintIntro();
-    return;
+    try { await qzEnsurePool(); } catch(e){ QZ_POOL = []; }
   }
   qzPaintIntro();
 }
@@ -1772,42 +1799,57 @@ async function qzShow(){
 function qzPaintIntro(){
   const intro = document.getElementById("quizIntro");
   const m = qzMeta();
-  const n = QZ ? QZ.length : 0;
-  if (!n){
+  const pool = QZ_POOL || [];
+  if (!pool.length){
     intro.innerHTML = '<div class="qbig">!</div><p class="qsub">题目加载失败，检查网络后再试</p>';
     return;
   }
-  const todayDone = m.last === qzTodayKey();
+  const run = m.runTotal || 0;
   intro.innerHTML =
-    '<div class="qbig">' + (m.streak || 0) + '</div>' +
-    '<p class="qsub">' + (m.streak ? "天连续作答" : "从今天开始") + '</p>' +
-    '<p class="qmeta">' + (todayDone ? "今天已答 " + (m.score || 0) + "/" + n + " 题" : "今天还没答") +
-    (m.best ? " · 最长 " + m.best + " 天" : "") + '</p>' +
-    '<button class="qbtn" id="quizStart">' + (todayDone ? "再来一次" : "开始今天的 " + n + " 题") + '</button>';
+    '<div class="qbig">' + (m.bestTotal || 0) + '</div>' +
+    '<p class="qsub">题 · 最高纪录（答对答错都算）</p>' +
+    '<p class="qmeta">' +
+      (m.bestTotal ? "最高纪录 对 " + m.bestRight + " · 错 " + m.bestWrong + " · " : "") +
+      "连续打卡 " + (m.streak || 0) + " 天" +
+      (m.best ? " · 最长 " + m.best + " 天" : "") + '</p>' +
+    '<p class="qmeta">' + (run ? "本轮已答 " + run + " 题（对 " + m.runRight + " · 错 " + m.runWrong + "）" : "不限题数，随时可以结束本轮") + '</p>' +
+    '<button class="qbtn" id="quizStart">' + (run ? "继续挑战" : "开始无限挑战") + '</button>' +
+    (run ? '<button class="qstop" id="quizEnd" type="button">结束本轮</button>' : '');
   const b = document.getElementById("quizStart");
   if (b) b.addEventListener("click", qzStart);
-  document.getElementById("quizBox").hidden = true;
-  document.getElementById("quizDone").hidden = true;
+  const e = document.getElementById("quizEnd");
+  if (e) e.addEventListener("click", qzFinish);
+  const box = document.getElementById("quizBox");
+  if (box) box.hidden = true;
+  const done = document.getElementById("quizDone");
+  if (done) done.hidden = true;
 }
 
 function qzStart(){
-  if (!QZ || !QZ.length) return;
-  qzIdx = 0; qzScore = 0;
+  if (!QZ_POOL || !QZ_POOL.length) return;
   document.getElementById("quizIntro").hidden = true;
   document.getElementById("quizDone").hidden = true;
   document.getElementById("quizBox").hidden = false;
-  qzPaintQ();
+  qzAsk();
 }
 
-function qzPaintQ(){
-  const q = QZ[qzIdx];
+function qzAsk(){
+  QZ = qzNextQuestion();
   qzLocked = false;
-  document.getElementById("quizProg").innerHTML =
-    QZ.map((_, i) => '<i class="' + (i < qzIdx ? "ok" : "") + '"></i>').join("");
-  document.getElementById("quizQ").textContent = q.q;
+  const note = document.getElementById("quizNote");
+  note.hidden = true; note.textContent = "";
+  const next = document.getElementById("quizNext");
+  next.hidden = true;
   const box = document.getElementById("quizOpts");
   box.innerHTML = "";
-  q.opts.forEach(o => {
+  if (!QZ){
+    document.getElementById("quizProg").innerHTML = qzStatHTML(qzMeta());
+    document.getElementById("quizQ").textContent = "题库暂时用完了，请结束本轮。";
+    return;
+  }
+  document.getElementById("quizProg").innerHTML = qzStatHTML(qzMeta());
+  document.getElementById("quizQ").textContent = QZ.q;
+  QZ.opts.forEach(o => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "qopt";
@@ -1815,57 +1857,71 @@ function qzPaintQ(){
     b.addEventListener("click", () => qzAnswer(o.v));
     box.appendChild(b);
   });
-  const note = document.getElementById("quizNote");
-  note.hidden = true; note.textContent = "";
-  const next = document.getElementById("quizNext");
-  next.hidden = true;
-  next.textContent = qzIdx === QZ.length - 1 ? "看结果" : "下一题";
-  next.onclick = () => {
-    if (qzIdx < QZ.length - 1){ qzIdx++; qzPaintQ(); }
-    else qzFinish();
-  };
+  next.textContent = "下一题";
+  next.onclick = qzAsk;
 }
 
 function qzAnswer(v){
-  if (qzLocked) return;
+  if (qzLocked || !QZ) return;
   qzLocked = true;
-  const q = QZ[qzIdx];
+  const q = QZ;
   const ok = String(v) === String(q.a);
-  if (ok) qzScore++;
+  const m = qzMeta();
+  m.runTotal++;
+  if (ok) m.runRight++; else m.runWrong++;
+  qzMarkDay(m);
+  if (m.runTotal > m.bestTotal){
+    m.bestTotal = m.runTotal;
+    m.bestRight = m.runRight;
+    m.bestWrong = m.runWrong;
+  }
+  qzSaveMeta(m);
+  qzSyncCard();
   const btns = document.querySelectorAll("#quizOpts .qopt");
   q.opts.forEach((o, i) => {
     if (String(o.v) === String(q.a)) btns[i].classList.add("ok");
     else if (String(o.v) === String(v)) btns[i].classList.add("bad");
   });
+  document.getElementById("quizProg").innerHTML = qzStatHTML(m);
   const note = document.getElementById("quizNote");
   note.hidden = false;
   note.textContent = (ok ? "答对。" : "答错。") + (q.note ? " " + q.note : "");
-  document.getElementById("quizNext").hidden = false;
+  const next = document.getElementById("quizNext");
+  next.hidden = false;
+  next.textContent = "下一题";
+  next.onclick = qzAsk;
 }
 
 function qzFinish(){
   const m = qzMeta();
-  const today = qzTodayKey();
-  if (m.last !== today){
-    m.streak = (m.last === qzYesterdayKey()) ? (m.streak || 0) + 1 : 1;
-    m.last = today;
+  const total = m.runTotal || 0;
+  const right = m.runRight || 0;
+  const wrong = m.runWrong || 0;
+  if (total) qzMarkDay(m);
+  if (total > m.bestTotal){
+    m.bestTotal = total;
+    m.bestRight = right;
+    m.bestWrong = wrong;
   }
-  m.best = Math.max(m.best || 0, m.streak || 1);
-  m.score = qzScore;
+  m.runTotal = 0; m.runRight = 0; m.runWrong = 0;
   qzSaveMeta(m);
   qzSyncCard();
+  const intro = document.getElementById("quizIntro");
+  if (intro) intro.hidden = true;
   document.getElementById("quizBox").hidden = true;
   const done = document.getElementById("quizDone");
   done.hidden = false;
-  const n = QZ.length;
   done.innerHTML =
-    '<div class="qbig">' + qzScore + "/" + n + '</div>' +
-    '<p class="qsub">答对了 ' + qzScore + ' 题</p>' +
-    '<p class="qmeta">连续作答 ' + (m.streak || 1) + ' 天' + (m.best ? " · 最长 " + m.best + " 天" : "") + '</p>' +
-    '<button class="qbtn" id="quizAgain">再来一次</button>' +
-    '<p class="qmeta">明天再来，题目会换</p>';
+    '<div class="qbig">' + total + '</div>' +
+    '<p class="qsub">题 · 本轮结束（答对 ' + right + ' · 答错 ' + wrong + '）</p>' +
+    '<p class="qmeta">最高纪录 ' + (m.bestTotal || 0) + ' 题' +
+      (m.bestTotal ? "（对 " + m.bestRight + " · 错 " + m.bestWrong + "）" : "") + '</p>' +
+    '<button class="qbtn" id="quizAgain">再来一轮</button>' +
+    '<button class="qstop" id="quizBack" type="button">返回</button>';
   const b = document.getElementById("quizAgain");
   if (b) b.addEventListener("click", qzStart);
+  const back = document.getElementById("quizBack");
+  if (back) back.addEventListener("click", () => { qzShow().catch(() => {}); });
 }
 
 /* ---------- 专题主线 ---------- */
@@ -2773,7 +2829,7 @@ window.addEventListener("resize", () => { if (document.getElementById("globeMap"
     <p class="wn-sub">这次不只是修修补补</p>
     <p class="wn-lead">你上一次认真翻历史，可能是为了考试。这一次，是为了好玩。</p>
     <ul class="wn-list">
-      <li><b>每日一题</b>每天 5 道，答错不扣分，断签会心疼</li>
+      <li><b>每日一题</b>不限题数，最高纪录答对答错都算；断签会心疼</li>
       <li><b>专题主线</b>文明、科技、战争、艺术四条线，从公元前一路走到今天</li>
       <li><b>你出生那天</b>输入生日，看看你来到世界那天，世界在忙什么</li>
       <li><b>顺手收拾的</b>1.07 万条补了短标题，重名加了年份；20 组重复事件清掉</li>

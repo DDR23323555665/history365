@@ -1,5 +1,5 @@
 /* HISTORY / 365 · 离线缓存（导航走网络优先，保证能拿到新版本） */
-const VERSION = "h365-v2.0.6";
+const VERSION = "h365-v2.0.7";
 const SHELL = [
   "./",
   "./index.html",
