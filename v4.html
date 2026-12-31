@@ -286,6 +286,18 @@
   .row{transition:background .28s ease;}
   .row.open{background:rgba(77,141,255,.045);}
   .row .dt{transition:max-height .34s cubic-bezier(.2,.8,.2,1), opacity .24s ease, margin .3s ease;}
+  .row.hit{background:linear-gradient(90deg, rgba(214,180,122,.16), rgba(77,141,255,.05) 62%, transparent);
+    border-radius:4px; box-shadow:0 0 0 1px rgba(214,180,122,.55) inset, 0 0 24px rgba(214,180,122,.16);
+    animation:hitPulse 1.9s ease-out 1; scroll-margin-top:84px; scroll-margin-bottom:50px;}
+  .row.hit::before{content:""; position:absolute; left:-9px; top:7px; bottom:7px; width:3px;
+    border-radius:2px; background:var(--amber); box-shadow:0 0 11px rgba(255,180,84,.65);}
+  .row.hit .tt{color:#fff; font-weight:600;}
+  .row.hit .y{color:var(--amber);}
+  @keyframes hitPulse{
+    0%{box-shadow:0 0 0 1px rgba(255,180,84,.9) inset, 0 0 0 rgba(255,180,84,0);}
+    45%{box-shadow:0 0 0 1px rgba(255,180,84,.9) inset, 0 0 32px rgba(255,180,84,.36);}
+    100%{box-shadow:0 0 0 1px rgba(214,180,122,.55) inset, 0 0 24px rgba(214,180,122,.16);}
+  }
   /* 搜索 / 年份 / 脉络 */
   .fyear{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
   .fyear span{color:var(--muted); font-size:12px;}
@@ -1250,7 +1262,50 @@ function prefetchNeighbors(){
   if (p && p.dataset.k) dayData(p.dataset.k).catch(function(){});
   if (n && n.dataset.k) dayData(n.dataset.k).catch(function(){});
 }
-async function goTo(k, dir){
+function focusEventIndex(focus){
+  const all = cache[cur] || [];
+  if (!focus || !all.length) return -1;
+  const y = +focus.y;
+  const t = String(focus.t || "").replace(/\s+/g, " ").trim();
+  const s = String(focus.s || "").trim();
+  let fallback = -1;
+  for (let i = 0; i < all.length; i++){
+    const e = all[i];
+    if (!e || !e.s || e.y !== y) continue;
+    if (t && String(e.t || "").replace(/\s+/g, " ").trim() === t){
+      if (!s || String(e.s || "").trim() === s) return i;
+      if (fallback < 0) fallback = i;
+    }
+  }
+  if (fallback >= 0) return fallback;
+  for (let i = 0; i < all.length; i++){
+    const e = all[i];
+    if (!e || !e.s || e.y !== y) continue;
+    if (s && String(e.s || "").trim() === s) return i;
+  }
+  return -1;
+}
+function focusQueryEvent(focus){
+  const idx = focusEventIndex(focus);
+  const note = document.getElementById("dayNote");
+  if (idx < 0){
+    if (note){ note.hidden = false; note.textContent = "这条查询结果没有在当天条目里找到（索引日期可能有误）。"; }
+    return false;
+  }
+  const row = document.querySelector('#rows .row[data-i="' + idx + '"]');
+  if (!row){
+    if (note){ note.hidden = false; note.textContent = "这条查询结果没有在当天条目里找到（索引日期可能有误）。"; }
+    return false;
+  }
+  if (!row.classList.contains("open")) row.click();
+  row.classList.add("hit");
+  window.setTimeout(function(){
+    try { row.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    catch (e) { try { row.scrollIntoView(); } catch (e2) {} }
+  }, 100);
+  return true;
+}
+async function goTo(k, dir, focus){
   document.body.style.overflow = "";
   if (typeof sheet !== "undefined" && sheet) sheet.hidden = true;
   const box = $("#rows");
@@ -1259,7 +1314,12 @@ async function goTo(k, dir){
   const pending = dayData(k).catch(function(){ cache[k] = []; return cache[k]; });
   await new Promise(r => setTimeout(r, 150));
   if (seq !== navSeq) return;
-  cur = k; country = null; expanded = false;
+  cur = k; country = null; expanded = !!focus;
+  if (focus){
+    view = "全球";
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === "全球")));
+    try { mapGlobeSetView("全球"); } catch (e) {}
+  }
   const _note = document.getElementById("dayNote"); if (_note) _note.hidden = true;
   await pending;
   if (seq !== navSeq) return;
@@ -1271,7 +1331,11 @@ async function goTo(k, dir){
     void box.offsetWidth;
     box.classList.add("swap-in");
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (focus){
+    if (!focusQueryEvent(focus)) window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   idlePrefetch(prefetchNeighbors);
 }
 $("#prev").addEventListener("click", e => goTo(e.currentTarget.dataset.k, -1));
@@ -1612,9 +1676,9 @@ function runFilter(){
     }
     let html = "", last = "";
     const cap = 400, shown = rows.slice(0, cap);
-    shown.forEach(r => {
+    shown.forEach((r, ri) => {
       if (r[0] !== last){ html += '<div class="fgrp">' + r[0] + '</div>'; last = r[0]; }
-      html += '<div class="fitem" data-k="' + r[0] + '">' +
+      html += '<div class="fitem" data-k="' + r[0] + '" data-ri="' + ri + '">' +
         '<span class="fy">' + fmtYear(r[1]) + '</span>' +
         '<span class="fs"><b>' + r[2] + '</b></span>' +
         '<span class="fc">' + (r[3] || r[4] || "") + '</span></div>';
@@ -1622,7 +1686,12 @@ function runFilter(){
     if (rows.length > cap) html += '<div class="empty"><b>仅显示前 ' + cap + ' 条</b>缩小范围会更快。</div>';
     box.innerHTML = html;
     box.querySelectorAll(".fitem").forEach(it => {
-      it.addEventListener("click", () => { closeHub(); goTo(it.dataset.k); });
+      it.addEventListener("click", () => {
+        const r = shown[+it.dataset.ri];
+        if (!r) return;
+        closeHub();
+        goTo(r[0], 0, { y: r[1], s: r[2], t: r[6] || "" });
+      });
     });
     showFilterStep(2);
   }).catch(() => {});
