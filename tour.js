@@ -7,39 +7,41 @@
 
   var STEPS = [
     {
-      target: null, top: true,
+      id: "welcome", target: null, top: true,
       title: "先带你逛一圈",
-      text: "这里把 365 天里的历史事件放在一张可以转动的地球上。我会用几步，带你看完最常用的入口。",
+      text: "这里把 365 天里的历史事件放在一张可以转动的地球上。我会用几步带你看一遍；带青色标记的步骤可以当场动手，其他看完再试。",
       next: "开始导览"
     },
     {
-      target: ".daynav", top: true, pad: 4,
+      id: "date", target: ".daynav", top: true, pad: 4,
       title: "先看今天",
-      text: "上方是今天。左右箭头翻前一天、后一天；点中间可以打开月历，直接跳到任意一天。",
+      text: "上方是今天。左右箭头可以翻前一天、后一天；中间的日期按钮能打开月历，直接跳到任意一天。",
       next: "下一步"
     },
     {
-      target: ".mapbox", fallback: ".panel", pad: 4,
+      id: "globe", target: ".mapbox", fallback: ".panel", pad: 4,
+      interactive: true, freeMove: true, hint: "可直接拖动地球",
       title: "转一转地球",
-      text: "拖动地球看看不同大陆，蓝色国家表示这一天有记录。点国家、点大洲，或点下面的「筛选」，就能只看某个地区。",
+      text: "这里可以直接拖动地球，看看不同大陆；蓝色国家表示这一天有记录。上面的标签和下面的「筛选」还能按大洲或国家细看。",
       next: "下一步"
     },
     {
-      target: "#rows .row", fallback: "#rows", pad: 4,
+      id: "events", target: "#rows .row", fallback: "#rows", pad: 4,
+      interactive: true, hint: "可点开第一条",
       title: "今天发生了什么",
-      text: "事件按时间排在这里。点任意一条展开详情；超过 10 条时，列表底部有「查看全部」。",
+      text: "比如点开这一条，就能看到详情；超过 10 条时，列表底部还有「查看全部」。",
       next: "下一步"
     },
     {
-      target: "#hubBtn", pad: 6, round: true,
+      id: "hub", target: "#hubBtn", pad: 6, round: true,
       title: "更多玩法在右下角",
-      text: "点这个按钮打开功能中心：每日一题、数据查询、专题主线、你出生那天、收藏和公告，都在里面。",
+      text: "右下角这个按钮是功能中心，里面有每日一题、数据查询、专题主线、你出生那天、收藏和公告。",
       next: "下一步"
     },
     {
-      target: "#tourHelpBtn", top: true, pad: 5, round: true,
+      id: "help", target: "#tourHelpBtn", top: true, pad: 5, round: true,
       title: "以后想重看",
-      text: "点右上角的 ?，随时可以重新打开这份导览。打开过一次后，断网也能翻；把它加到主屏幕，它就像一个 App。",
+      text: "右上角的 ? 可以重新打开这份导览。打开过一次后，断网也能翻；把它加到主屏幕，它就像一个 App。",
       next: "开始探索"
     }
   ];
@@ -51,26 +53,29 @@
     line-height:1; cursor:pointer; flex:none;}
   .helpbtn:hover{background:rgba(47,220,203,.14); color:#fff;}
   .helpbtn:focus-visible{outline:2px solid rgba(47,220,203,.55); outline-offset:2px;}
-  #tour{position:fixed; inset:0; z-index:10000; display:none; overflow:hidden; line-height:1.7; color:var(--fg); overscroll-behavior:contain;}
+  #tour{position:fixed; inset:0; z-index:10000; display:none; overflow:hidden; line-height:1.7; color:var(--fg); overscroll-behavior:contain; pointer-events:none;}
   #tour.show{display:block;}
-  #tour .tour-shade{position:absolute; inset:0; background:rgba(2,4,9,.82);}
+  #tour .tour-shade{position:absolute; inset:0; z-index:0; background:rgba(2,4,9,.82); pointer-events:auto;}
   #tour.spot-mode .tour-shade{display:none;}
   #tour .tour-spot{position:absolute; z-index:1; border-radius:10px; border:1px solid rgba(255,214,140,.78);
     box-shadow:0 0 0 9999px rgba(2,4,9,.82), 0 0 28px rgba(255,190,88,.24);
     transition:left .28s cubic-bezier(.2,.8,.2,1), top .28s cubic-bezier(.2,.8,.2,1),
-      width .28s cubic-bezier(.2,.8,.2,1), height .28s cubic-bezier(.2,.8,.2,1); pointer-events:auto;}
+      width .28s cubic-bezier(.2,.8,.2,1), height .28s cubic-bezier(.2,.8,.2,1); pointer-events:none;}
   #tour:not(.spot-mode) .tour-spot{display:none;}
+  #tour .tour-block,#tour .tour-shield{position:absolute; z-index:2; display:none; background:transparent; pointer-events:auto;}
+  #tour.spot-mode .tour-block{display:block;}
+  #tour.locked .tour-shield{display:block;}
   #tour .tour-spot::after{content:""; position:absolute; inset:-7px; border:1px solid rgba(255,190,88,.32);
     border-radius:13px; animation:tourPulse 2.4s ease-out infinite; pointer-events:none;}
   @keyframes tourPulse{0%{opacity:.65; transform:scale(.98);} 100%{opacity:0; transform:scale(1.07);}}
-  #tour .tour-pop{position:absolute; z-index:3; width:min(360px, calc(100vw - 24px)); padding:14px 18px 15px;
+  #tour .tour-pop{position:absolute; z-index:4; pointer-events:auto; width:min(360px, calc(100vw - 24px)); padding:14px 18px 15px;
     background:linear-gradient(158deg, rgba(19,29,49,.992), rgba(6,9,17,.997) 76%);
     border:1px solid rgba(214,180,122,.38); border-radius:8px;
     box-shadow:0 26px 70px rgba(0,0,0,.66), 0 0 36px rgba(255,190,88,.10), inset 0 1px 0 rgba(255,255,255,.04);
     max-height:calc(100vh - 24px); overflow:auto; -webkit-overflow-scrolling:touch; visibility:hidden; overscroll-behavior:contain;}
   #tour.show .tour-pop.swap{animation:tourIn .32s cubic-bezier(.2,.8,.2,1) both;}
   @keyframes tourIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
-  #tour .tour-arrow{position:absolute; z-index:2; width:0; height:0; border-left:8px solid transparent;
+  #tour .tour-arrow{position:absolute; z-index:3; width:0; height:0; border-left:8px solid transparent;
     border-right:8px solid transparent; pointer-events:none;}
   #tour.arrow-up .tour-arrow{border-bottom:9px solid #111b2e;}
   #tour.arrow-down .tour-arrow{border-top:9px solid #0b1322;}
@@ -86,6 +91,9 @@
   #tour .tour-dots i{width:5px; height:5px; border-radius:50%; background:rgba(255,255,255,.16); transition:background .2s, transform .2s;}
   #tour .tour-dots i.done{background:rgba(255,180,84,.5);}
   #tour .tour-dots i.on{background:var(--amber); box-shadow:0 0 8px rgba(255,180,84,.65); transform:scale(1.2);}
+  #tour .tour-hint{margin-left:auto; padding:2px 6px; border:1px solid rgba(47,220,203,.28); border-radius:2px;
+    background:rgba(47,220,203,.06); color:var(--cyan); font-family:var(--mono); font-size:8px;
+    letter-spacing:.06em; white-space:nowrap;}
   #tour h2{margin:10px 0 6px; font-family:"Noto Serif SC","Noto Serif CJK SC","Songti SC","STSong",serif;
     font-size:21px; font-weight:600; line-height:1.35; letter-spacing:.03em; color:#fff;}
   #tour p{margin:0; font-size:12.5px; line-height:1.85; color:var(--fg2);}
@@ -114,8 +122,9 @@
   `;
 
   var root = null, pop = null, spot = null, arrow = null, prevBtn = null, nextBtn = null, skipBtn = null;
+  var blockTop = null, blockBottom = null, blockLeft = null, blockRight = null, shield = null, hintEl = null;
   var stepIndex = 0, isOpen = false, lastFocus = null;
-  var currentTarget = null, currentStep = null;
+  var currentTarget = null, currentStep = null, targetResize = null;
   var autoCancelled = false;
   var festivalWaitTimer = 0, festivalWaitHandler = null;
   var scrollRaf = 0;
@@ -169,10 +178,15 @@
     root.innerHTML =
       '<div class="tour-shade"></div>' +
       '<div class="tour-spot" aria-hidden="true"></div>' +
+      '<div class="tour-block block-t" aria-hidden="true"></div>' +
+      '<div class="tour-block block-b" aria-hidden="true"></div>' +
+      '<div class="tour-block block-l" aria-hidden="true"></div>' +
+      '<div class="tour-block block-r" aria-hidden="true"></div>' +
+      '<div class="tour-shield" aria-hidden="true"></div>' +
       '<div class="tour-arrow" aria-hidden="true"></div>' +
       '<div class="tour-pop" role="dialog" aria-modal="true" aria-labelledby="tourTitle">' +
         '<div class="tour-top"><span class="tour-brand">HISTORY / 365 · GUIDE</span><button class="tour-skip" type="button" data-tour-skip>跳过</button></div>' +
-        '<div class="tour-progress"><span class="tour-step" id="tourStep"></span><div class="tour-dots" id="tourDots" aria-hidden="true"></div></div>' +
+        '<div class="tour-progress"><span class="tour-step" id="tourStep"></span><div class="tour-dots" id="tourDots" aria-hidden="true"></div><span class="tour-hint" id="tourHint" hidden></span></div>' +
         '<h2 id="tourTitle"></h2>' +
         '<p id="tourText"></p>' +
         '<div class="tour-actions">' +
@@ -185,9 +199,18 @@
     pop = root.querySelector(".tour-pop");
     spot = root.querySelector(".tour-spot");
     arrow = root.querySelector(".tour-arrow");
+    blockTop = root.querySelector(".block-t");
+    blockBottom = root.querySelector(".block-b");
+    blockLeft = root.querySelector(".block-l");
+    blockRight = root.querySelector(".block-r");
+    shield = root.querySelector(".tour-shield");
+    hintEl = root.querySelector("#tourHint");
     prevBtn = root.querySelector("[data-tour-prev]");
     nextBtn = root.querySelector("[data-tour-next]");
     skipBtn = root.querySelector("[data-tour-skip]");
+    if (window.ResizeObserver){
+      targetResize = new ResizeObserver(function(){ if (isOpen) position(); });
+    }
 
     skipBtn.addEventListener("click", skip);
     prevBtn.addEventListener("click", function(){ go(stepIndex - 1); });
@@ -201,12 +224,17 @@
       dots.appendChild(document.createElement("i"));
     }
 
-    /* 阻止遮罩上的滚动传到底下页面；卡片本身仍可滚动。 */
-    root.addEventListener("wheel", function(e){
-      if (!pop.contains(e.target)) e.preventDefault();
+    /* 导览打开时，页面本身不滚动；卡片和允许直接拖动的地球例外。 */
+    document.addEventListener("wheel", function(e){
+      if (!isOpen) return;
+      if (pop.contains(e.target)) return;
+      e.preventDefault();
     }, { passive: false });
-    root.addEventListener("touchmove", function(e){
-      if (!pop.contains(e.target)) e.preventDefault();
+    document.addEventListener("touchmove", function(e){
+      if (!isOpen) return;
+      if (pop.contains(e.target)) return;
+      if (currentStep && currentStep.freeMove && currentTarget && currentTarget.contains(e.target)) return;
+      e.preventDefault();
     }, { passive: false });
   }
 
@@ -234,6 +262,17 @@
     return false;
   }
 
+  function prepareStep(step){
+    /* 如果用户曾把地图收起，导览到地球这一步时自动展开，保证看得见、摸得着。 */
+    if (step.id === "globe"){
+      var box = document.querySelector(".mapbox");
+      var fold = document.getElementById("mapFold");
+      if (box && fold && (box.classList.contains("folded") || fold.getAttribute("aria-expanded") === "false")){
+        fold.click();
+      }
+    }
+  }
+
   function go(index){
     if (!isOpen) return;
     if (index < 0) return;
@@ -246,6 +285,8 @@
     root.querySelector("#tourStep").textContent = ("0" + (index + 1)).slice(-2) + " / " + ("0" + STEPS.length).slice(-2);
     prevBtn.hidden = index === 0;
     nextBtn.textContent = step.next;
+    hintEl.textContent = step.hint || "";
+    hintEl.hidden = !step.hint;
 
     var dots = root.querySelectorAll("#tourDots i");
     for (var i = 0; i < dots.length; i++){
@@ -253,7 +294,12 @@
     }
 
     currentStep = step;
+    prepareStep(step);
     currentTarget = targetOf(step);
+    if (targetResize){
+      targetResize.disconnect();
+      if (currentTarget) targetResize.observe(currentTarget);
+    }
 
     pop.style.visibility = "hidden";
     root.classList.add("show");
@@ -273,6 +319,14 @@
     });
   }
 
+  function setPane(node, x, y, w, h){
+    if (!node) return;
+    node.style.left = Math.max(0, Math.round(x)) + "px";
+    node.style.top = Math.max(0, Math.round(y)) + "px";
+    node.style.width = Math.max(0, Math.round(w)) + "px";
+    node.style.height = Math.max(0, Math.round(h)) + "px";
+  }
+
   function position(){
     if (!isOpen || !pop) return;
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -280,7 +334,7 @@
     var pw = pop.offsetWidth, ph = pop.offsetHeight;
 
     if (!currentTarget || !document.body.contains(currentTarget) || currentTarget.getBoundingClientRect().width < 3){
-      root.classList.remove("spot-mode", "arrow-up", "arrow-down");
+      root.classList.remove("spot-mode", "arrow-up", "arrow-down", "locked");
       pop.style.left = Math.round(Math.max(margin, (vw - pw) / 2)) + "px";
       pop.style.top = Math.round(Math.max(margin, (vh - ph) / 2)) + "px";
       pop.style.visibility = "visible";
@@ -299,6 +353,14 @@
     spot.style.height = Math.round(sh) + "px";
     spot.style.borderRadius = currentStep.round ? "50%" : "10px";
     root.classList.add("spot-mode");
+    root.classList.toggle("locked", !currentStep.interactive);
+
+    var hx = Math.round(sx), hy = Math.round(sy), hw = Math.round(sw), hh = Math.round(sh);
+    setPane(blockTop, 0, 0, vw, hy);
+    setPane(blockBottom, 0, hy + hh, vw, vh - hy - hh);
+    setPane(blockLeft, 0, hy, hx, hh);
+    setPane(blockRight, hx + hw, hy, vw - hx - hw, hh);
+    setPane(shield, hx, hy, hw, hh);
 
     var cx = r.left + r.width / 2;
     var left;
@@ -360,6 +422,7 @@
   function close(){
     if (!isOpen || !root) return;
     isOpen = false;
+    if (targetResize) targetResize.disconnect();
     root.classList.remove("show");
     root.setAttribute("aria-hidden", "true");
     if (lastFocus && typeof lastFocus.focus === "function"){
