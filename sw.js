@@ -1,10 +1,11 @@
 /* HISTORY / 365 · 离线缓存（导航走网络优先，保证能拿到新版本） */
-const VERSION = "h365-v2.3.0";
+const VERSION = "h365-v2.4.0";
 const SHELL = [
   "./",
   "./index.html",
   "./v4.html",
   "./festivals.js",
+  "./tour.js",
   "./data/days.json",
   "./data/index.json",
   "./data/titles.json",

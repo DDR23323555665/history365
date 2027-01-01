@@ -361,7 +361,7 @@
     border-radius:2px; font-family:var(--mono); font-size:7.5px; letter-spacing:.1em; color:var(--amber); vertical-align:1px; font-weight:400;}
   `;
 
-  var el = null, isOpen = false, lastFocus = null;
+  var el = null, isOpen = false, lastFocus = null, autoState = "none";
 
   function injectStyle(){
     if (document.getElementById("festStyle")) return;
@@ -459,15 +459,17 @@
   }
 
   function open(){
+    if (isOpen) return;
     var arr = getToday();
     if (!arr.length) return;
     build();
     suppressWhatsNew();
-    if (!isOpen) lastFocus = document.activeElement;
+    lastFocus = document.activeElement;
     render(arr);
     el.classList.add("show");
     el.setAttribute("aria-hidden", "false");
     isOpen = true;
+    if (autoState === "pending") autoState = "open";
     document.body.style.overflow = "hidden";
     setTimeout(function(){
       var b = el.querySelector("#festGo");
@@ -479,6 +481,7 @@
     if (!isOpen || !el) return;
     markSeen();
     isOpen = false;
+    if (autoState === "open" || autoState === "pending") autoState = "done";
     el.classList.remove("show");
     el.setAttribute("aria-hidden", "true");
     var hub = document.getElementById("hub");
@@ -488,6 +491,7 @@
     if (lastFocus && typeof lastFocus.focus === "function"){
       try { lastFocus.focus(); } catch(e){}
     }
+    try { document.dispatchEvent(new CustomEvent("h365:festival-close")); } catch(e){}
   }
 
   function goToday(){
@@ -533,7 +537,9 @@
     getToday: getToday,
     todayNotice: todayNotice,
     open: open,
-    close: close
+    close: close,
+    isOpen: function(){ return isOpen; },
+    autoState: function(){ return autoState; }
   };
 
   function init(){
@@ -543,7 +549,12 @@
     if (param === "0") return;
     if (!getToday().length) return;
     if (param !== "1" && seenToday()) return;
-    waitForSplash(open);
+    autoState = "pending";
+    waitForSplash(function(){
+      if (autoState === "done") return;
+      if (autoState === "pending") autoState = "open";
+      open();
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
