@@ -704,7 +704,7 @@
   </nav>
 
   <section class="panel">
-    <div class="ph"><span class="idx">01</span><b>世界地图</b><span class="hint">点国家看细节</span><button class="mapfold" id="mapFold" aria-expanded="true">收起</button></div>
+    <div class="ph"><span class="idx">01</span><b>世界地图</b><span class="hint">点国家看细节</span><button class="mapfold" id="mapFold" aria-expanded="false">展开</button></div>
     <div class="tabs" id="tabs" role="group" aria-label="选择大洲">
       <button data-v="全球" aria-pressed="true">全球</button>
       <button data-v="亚洲" aria-pressed="false">亚洲<span class="n" data-n="亚洲"></span></button>
@@ -712,7 +712,7 @@
       <button data-v="非洲" aria-pressed="false">非洲<span class="n" data-n="非洲"></span></button>
       <button data-v="美洲" aria-pressed="false">美洲<span class="n" data-n="美洲"></span></button>
     </div>
-    <div class="mapbox">
+    <div class="mapbox folded">
       <canvas id="globeMap" aria-label="可旋转的世界地图"></canvas>
     </div>
     <div class="mapfoot">
@@ -2921,38 +2921,23 @@ window.addEventListener("resize", () => { if (document.getElementById("globeMap"
   var btn = document.getElementById("mapFold");
   var box = document.querySelector(".mapbox");
   if (!btn || !box) return;
-  var KEY = "h365_mapfold";
-  function apply(folded, remember){
+  function apply(folded){
     box.classList.toggle("folded", folded);
     btn.textContent = folded ? "展开" : "收起";
     btn.setAttribute("aria-expanded", String(!folded));
-    if (remember !== false) {
-      try { localStorage.setItem(KEY, folded ? "1" : "0"); } catch (e) {}
-    }
     if (!folded){
       try { mapGlobeResize(); mapGlobeDraw(); } catch (e) {}
     }
   }
   btn.addEventListener("click", function(){ apply(!box.classList.contains("folded")); });
-  var v = false;
-  try {
-    /* 2.4.2 的导览曾把“临时展开”误写成用户偏好，第一次升级时清理一次。 */
-    var MIGRATE = "h365_mapfold_tourfix";
-    if (!localStorage.getItem(MIGRATE)) {
-      localStorage.setItem(MIGRATE, "1");
-      if (localStorage.getItem("h365_tour_v1") === "1" && localStorage.getItem(KEY) === "0") {
-        localStorage.setItem(KEY, "1");
-      }
-    }
-    v = localStorage.getItem(KEY) === "1";
-  } catch (e) {}
-  if (v) apply(true, false);
+  /* 每次进入都先收起；手动展开只保留在本次浏览，不写偏好。 */
+  apply(true);
   window.H365MapFold = {
     isFolded: function(){ return box.classList.contains("folded"); },
-    set: function(folded, remember){
+    set: function(folded){
       folded = !!folded;
       if (box.classList.contains("folded") === folded) return;
-      apply(folded, remember !== false);
+      apply(folded);
     }
   };
 })();

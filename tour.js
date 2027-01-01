@@ -264,14 +264,14 @@
   }
 
   function prepareStep(step){
-    /* 到地球这一步时临时展开；离开时恢复用户原来的折叠偏好，绝不能把导览动作存成设置。 */
+    /* 到地球这一步时临时展开；离开时恢复导览前的折叠状态，绝不能把导览动作存成设置。 */
     if (step.id === "globe"){
       if (window.H365MapFold && window.H365MapFold.isFolded()){
-        window.H365MapFold.set(false, false);
+        window.H365MapFold.set(false);
         globeAutoOpened = true;
       }
     } else if (globeAutoOpened){
-      window.H365MapFold.set(true, false);
+      window.H365MapFold.set(true);
       globeAutoOpened = false;
     }
   }
@@ -425,7 +425,7 @@
   function close(){
     if (!isOpen || !root) return;
     if (globeAutoOpened){
-      if (window.H365MapFold) window.H365MapFold.set(true, false);
+      if (window.H365MapFold) window.H365MapFold.set(true);
       globeAutoOpened = false;
     }
     isOpen = false;
