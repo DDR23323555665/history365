@@ -2262,6 +2262,9 @@ async function brtRender(b){
   /* 新版本接管后自动刷新一次，避免一直停在旧页面 */
   try {
     navigator.serviceWorker.addEventListener("controllerchange", function(){
+      /* 正在看节日贺卡/导览时不要被自动刷新打断；下次打开新版本仍会生效 */
+      if (window.H365Tour && window.H365Tour.isOpen && window.H365Tour.isOpen()) return;
+      if (window.H365Festival && window.H365Festival.isOpen && window.H365Festival.isOpen()) return;
       if (sessionStorage.getItem("h365_reloaded")) return;
       sessionStorage.setItem("h365_reloaded", "1");
       setTimeout(function(){ location.reload(); }, 60);
