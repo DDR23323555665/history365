@@ -128,6 +128,7 @@
   var autoCancelled = false;
   var festivalWaitTimer = 0, festivalWaitHandler = null;
   var scrollRaf = 0;
+  var globeAutoOpened = false;
 
   function injectStyle(){
     if (document.getElementById("tourStyle")) return;
@@ -263,13 +264,15 @@
   }
 
   function prepareStep(step){
-    /* 如果用户曾把地图收起，导览到地球这一步时自动展开，保证看得见、摸得着。 */
+    /* 到地球这一步时临时展开；离开时恢复用户原来的折叠偏好，绝不能把导览动作存成设置。 */
     if (step.id === "globe"){
-      var box = document.querySelector(".mapbox");
-      var fold = document.getElementById("mapFold");
-      if (box && fold && (box.classList.contains("folded") || fold.getAttribute("aria-expanded") === "false")){
-        fold.click();
+      if (window.H365MapFold && window.H365MapFold.isFolded()){
+        window.H365MapFold.set(false, false);
+        globeAutoOpened = true;
       }
+    } else if (globeAutoOpened){
+      window.H365MapFold.set(true, false);
+      globeAutoOpened = false;
     }
   }
 
@@ -421,6 +424,10 @@
 
   function close(){
     if (!isOpen || !root) return;
+    if (globeAutoOpened){
+      if (window.H365MapFold) window.H365MapFold.set(true, false);
+      globeAutoOpened = false;
+    }
     isOpen = false;
     if (targetResize) targetResize.disconnect();
     root.classList.remove("show");
